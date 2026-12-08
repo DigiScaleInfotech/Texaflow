@@ -4,10 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
-import { loginUser } from "../../../store/slices/userSlice";
+import { loginUser, logoutUser } from "../../../store/slices/userSlice";
 import { toast } from "../../../utils/toast";
 import { OrganizationStatus } from "../../../types/orgazation";
 import { UserRole } from "../../../types/user";
+import { Clock } from "lucide-react";
+
+const PENDING_APPROVAL_MESSAGE =
+  "Your application is under review. Within 24 hours, the Admin will review and approve your application. Once approved, you will be able to log in.";
 
 export default function LoginPage() {
   const dispatch = useAppDispatch();
@@ -20,8 +24,10 @@ export default function LoginPage() {
   });
   const [userType, setUserType] = useState<"admin" | "vendor">("vendor");
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingNotice, setPendingNotice] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (pendingNotice) setPendingNotice(null);
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
@@ -34,6 +40,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPendingNotice(null);
 
     try {
       console.log("Attempting login with:", {
@@ -54,6 +61,13 @@ export default function LoginPage() {
       if (loginUser.fulfilled.match(resultAction)) {
         const { user, organizationStatus } = resultAction.payload;
 
+        if (organizationStatus === OrganizationStatus.PENDING) {
+          await dispatch(logoutUser());
+          setPendingNotice(PENDING_APPROVAL_MESSAGE);
+          toast.info("Your application will be reviewed and approved within 24 hours.");
+          return;
+        }
+
         // Show appropriate toast based on user role
         toast.success(
           `Successfully logged in as ${
@@ -70,9 +84,6 @@ export default function LoginPage() {
         ) {
           console.log("Redirecting admin to dashboard...");
           window.location.href = "/dashboard";
-        } else if (organizationStatus === OrganizationStatus.PENDING) {
-          console.log("Redirecting vendor to pending approval...");
-          window.location.href = "/pending-approval";
         } else if (
           organizationStatus === OrganizationStatus.BLOCKED ||
           organizationStatus === OrganizationStatus.REJECTED
@@ -85,13 +96,24 @@ export default function LoginPage() {
           window.location.href = "/dashboard";
         }
       } else if (loginUser.rejected.match(resultAction)) {
-        console.error("Login rejected:", resultAction.payload);
-        // Different error messages based on user type
-        toast.error(
-          userType === "admin"
-            ? "Administrator login failed. Please check your credentials."
-            : "Vendor login failed. Please check your credentials."
-        );
+        const payloadMessage =
+          typeof resultAction.payload === "string" ? resultAction.payload : "";
+        const isPending =
+          payloadMessage.toLowerCase().includes("under review") ||
+          payloadMessage.toLowerCase().includes("24 hours") ||
+          payloadMessage.toLowerCase().includes("approve");
+
+        if (isPending) {
+          setPendingNotice(payloadMessage || PENDING_APPROVAL_MESSAGE);
+          toast.info("Your application will be reviewed and approved within 24 hours.");
+        } else {
+          console.error("Login rejected:", resultAction.payload);
+          toast.error(
+            userType === "admin"
+              ? "Administrator login failed. Please check your credentials."
+              : "Vendor login failed. Please check your credentials."
+          );
+        }
       }
     } catch (error) {
       console.error("Login error:", error);
@@ -113,10 +135,20 @@ export default function LoginPage() {
         {userType === "admin" ? "Admin Login" : "Vendor Login"}
       </h2>
 
-      {error && (
-        <div className="mb-4 p-3 bg-red-100 dark:bg-red-800/50 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 rounded">
-          {error}
+      {pendingNotice ? (
+        <div className="mb-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-900/25 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+          <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-sm leading-relaxed">
+            <p className="font-semibold mb-0.5">Pending Admin Approval</p>
+            <p>{pendingNotice}</p>
+          </div>
         </div>
+      ) : (
+        error && (
+          <div className="mb-4 p-3 bg-red-100 dark:bg-red-800/50 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 rounded">
+            {error}
+          </div>
+        )
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">

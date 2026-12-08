@@ -72,7 +72,7 @@ export class VendorController {
 
       const organizationRepository = getRepository(Organization);
 
-      // Build query with filters
+      // Build query with filters (exclude admin organization)
       let queryBuilder = organizationRepository
         .createQueryBuilder("organization")
         .leftJoinAndSelect("organization.user", "user")
@@ -82,30 +82,25 @@ export class VendorController {
           "address.isDefault = :isDefault",
           { isDefault: true }
         )
+        .where("COALESCE(organization.email, '') != :adminEmail", {
+          adminEmail: "admin@textiles.com",
+        })
         .orderBy("organization.createdAt", "DESC");
 
-      // Handle status filter(s)
-      if (status) {
-        // If status contains commas, it's a multi-status filter
+      // Handle status filter(s) — show all statuses by default so pending/approved/rejected/blocked all appear accurately
+      if (status && status !== "all") {
         if (status.includes(",")) {
           const statusArray = status
             .split(",")
             .map((s) => s.trim()) as OrganizationStatus[];
-          // Use proper IN clause for enum values
           queryBuilder.andWhere("organization.status IN (:...statusArray)", {
             statusArray: statusArray,
           });
         } else {
-          // Single status filter
           queryBuilder.andWhere("organization.status = :status", {
             status: status as OrganizationStatus,
           });
         }
-      } else {
-        // By default, only show approved vendors
-        queryBuilder.andWhere("organization.status = :status", {
-          status: OrganizationStatus.APPROVED,
-        });
       }
 
       // Add search filter if provided
@@ -205,6 +200,33 @@ export class VendorController {
         };
       });
 
+      // Compute status counts across all vendors (excluding admin org)
+      const rawCounts = await organizationRepository
+        .createQueryBuilder("org")
+        .select("org.status", "status")
+        .addSelect("COUNT(*)::int", "count")
+        .where("COALESCE(org.email, '') != :adminEmail", {
+          adminEmail: "admin@textiles.com",
+        })
+        .groupBy("org.status")
+        .getRawMany();
+
+      const statusCounts = {
+        all: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        blocked: 0,
+      };
+      for (const row of rawCounts) {
+        const c = Number(row.count) || 0;
+        statusCounts.all += c;
+        if (row.status === OrganizationStatus.PENDING) statusCounts.pending = c;
+        else if (row.status === OrganizationStatus.APPROVED) statusCounts.approved = c;
+        else if (row.status === OrganizationStatus.REJECTED) statusCounts.rejected = c;
+        else if (row.status === OrganizationStatus.BLOCKED) statusCounts.blocked = c;
+      }
+
       // Return paginated response
       res.json({
         vendors,
@@ -212,6 +234,7 @@ export class VendorController {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
+        statusCounts,
       });
     } catch (error) {
       console.error("Error fetching vendors:", error);

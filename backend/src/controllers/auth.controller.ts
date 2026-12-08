@@ -162,6 +162,11 @@ export class AuthController {
 
       console.log("Creating organization and user records");
 
+      const parsedYearEstablished = parseInt(
+        String(organizationDetails.yearEstablished || ""),
+        10
+      );
+
       // Create a new organization
       const organization = getRepository(Organization).create({
         name: organizationDetails.name,
@@ -169,7 +174,9 @@ export class AuthController {
         gstNumber: organizationDetails.gstNumber,
         panNumber: organizationDetails.panNumber,
         businessType: organizationDetails.businessType,
-        yearEstablished: organizationDetails.yearEstablished || new Date(),
+        yearEstablished: Number.isFinite(parsedYearEstablished)
+          ? parsedYearEstablished
+          : undefined,
         applicationDate: organizationDetails.applicationDate || new Date(),
         adminNotes: organizationDetails.adminNotes,
         isActive: true,
@@ -331,7 +338,11 @@ export class AuthController {
       try {
         // Find admin user
         const adminUser = await getRepository(User).findOne({
-          where: { email: "admin@textiles.com" },
+          where: [
+            { role: UserRole.SUPER_ADMIN },
+            { role: UserRole.ADMIN },
+            { email: "admin@textiles.com" },
+          ],
         });
 
         if (adminUser) {
@@ -696,6 +707,20 @@ export class AuthController {
         res
           .status(401)
           .json({ message: "Invalid credentials", res: "password not match " });
+        return;
+      }
+
+      // Block vendor login until Admin approves their registration
+      if (
+        user.role === UserRole.VENDOR &&
+        user.organization?.status === OrganizationStatus.PENDING
+      ) {
+        res.status(403).json({
+          code: "PENDING_APPROVAL",
+          organizationStatus: OrganizationStatus.PENDING,
+          message:
+            "Your application is currently under review. The Admin will review and approve your application within 24 hours.",
+        });
         return;
       }
 

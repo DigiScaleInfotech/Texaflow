@@ -148,21 +148,34 @@ export default function SubscriptionDetailsPage() {
   if (!subscription) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <div className="border border-red-200 bg-red-50 rounded-lg p-6 max-w-3xl mx-auto">
-          <div className="flex items-center mb-4">
-            <AlertCircle className="mr-2 h-6 w-6 text-red-500" />
-            <h2 className="text-xl font-semibold">No Active Subscription</h2>
+        <div className="border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-900/20 rounded-xl p-6 max-w-3xl mx-auto">
+          <div className="flex items-center mb-3">
+            <AlertCircle className="mr-2 h-6 w-6 text-blue-600 dark:text-blue-400" />
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              No Active Subscription
+            </h2>
           </div>
-          <p className="mb-4">
-            You don't currently have an active subscription.
+          <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
+            Select a plan configured by the admin to activate your organization&apos;s subscription.
           </p>
           <button
             onClick={handleUpgrade}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-medium w-full transition-colors"
           >
             Browse Subscription Plans
           </button>
         </div>
+
+        {showSubscriptionDialog && (
+          <SubscriptionDialog
+            isOpen={showSubscriptionDialog}
+            onClose={handleCloseSubscriptionDialog}
+            fullScreen={false}
+            width="90%"
+            height="90vh"
+            position="center"
+          />
+        )}
       </div>
     );
   }

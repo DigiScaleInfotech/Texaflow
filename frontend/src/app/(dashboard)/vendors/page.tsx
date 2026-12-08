@@ -48,7 +48,7 @@ interface Vendor {
 export default function VendorsPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { vendors, loading, pagination, error } = useAppSelector(
+  const { vendors, loading, pagination, error, statusCounts } = useAppSelector(
     (state) => state.vendor
   );
 
@@ -191,10 +191,15 @@ export default function VendorsPage() {
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Link
             href="/vendors/applications"
-            className="flex items-center gap-1 text-sm px-3 py-1.5 sm:px-4 sm:py-2 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-800/40 transition-colors"
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 sm:px-4 sm:py-2 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-800/40 transition-colors"
           >
             <ClipboardCheck size={18} />
             <span className="whitespace-nowrap">Review Applications</span>
+            {statusCounts.pending > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 text-xs font-bold rounded-full bg-amber-600 text-white">
+                {statusCounts.pending}
+              </span>
+            )}
           </Link>
           <Link
             href="/vendors/settings"
@@ -214,6 +219,75 @@ export default function VendorsPage() {
       </div>
 
       <div className="glass-card p-4 rounded-xl">
+        {/* Status Summary & Quick Filter Tabs */}
+        <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-gray-200 dark:border-gray-800">
+          {[
+            {
+              key: "all",
+              label: "All Vendors",
+              count: statusCounts.all,
+              activeClass: "bg-blue-600 text-white border-blue-600",
+            },
+            {
+              key: OrganizationStatus.PENDING,
+              label: "Pending",
+              count: statusCounts.pending,
+              activeClass: "bg-amber-500 text-white border-amber-500",
+            },
+            {
+              key: OrganizationStatus.APPROVED,
+              label: "Approved",
+              count: statusCounts.approved,
+              activeClass: "bg-green-600 text-white border-green-600",
+            },
+            {
+              key: OrganizationStatus.REJECTED,
+              label: "Rejected",
+              count: statusCounts.rejected,
+              activeClass: "bg-red-600 text-white border-red-600",
+            },
+            {
+              key: OrganizationStatus.BLOCKED,
+              label: "Blocked",
+              count: statusCounts.blocked,
+              activeClass: "bg-gray-700 text-white border-gray-700",
+            },
+          ].map((tab) => {
+            const isSelected =
+              tab.key === "all"
+                ? filters.status.length === 0
+                : filters.status.length === 1 && filters.status[0] === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  handleApplyFilters({
+                    ...filters,
+                    status: tab.key === "all" ? [] : [tab.key as OrganizationStatus],
+                  });
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors flex items-center gap-2 ${
+                  isSelected
+                    ? tab.activeClass
+                    : "bg-gray-50 dark:bg-gray-800/70 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
+                    isSelected
+                      ? "bg-white/20 text-white"
+                      : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Search and filters area */}
         <div className="flex gap-4 mb-6">
           <div className="flex-1 relative">
@@ -347,9 +421,9 @@ export default function VendorsPage() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
                     Status
                   </th>
-                  {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
                     Actions
-                  </th> */}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
@@ -408,53 +482,58 @@ export default function VendorsPage() {
                           </span>
                         )}
                       </td>
-                      {/* <td className="px-6 py-4">
-                         Replace custom action menu with ActionMenu component
-                        <ActionMenu
-                          align="end"
-                          items={[
-                            {
-                              label: "View",
-                              icon: <Eye size={16} className="text-blue-500" />,
-                              onClick: () =>
-                                router.push(`/vendors/${vendor.id}`),
-                            },
-                            {
-                              label: "Edit",
-                              icon: (
-                                <Edit size={16} className="text-amber-500" />
-                              ),
-                              onClick: () =>
-                                router.push(`/vendors/edit/${vendor.id}`),
-                            },
-                            ...(vendor.status === OrganizationStatus.PENDING
-                              ? [
-                                  {
-                                    label: "Review Application",
-                                    icon: (
-                                      <ClipboardCheck
-                                        size={16}
-                                        className="text-amber-500"
-                                      />
-                                    ),
-                                    onClick: () =>
-                                      router.push(
-                                        `/vendors/applications/${vendor.id}`
-                                      ),
-                                  },
-                                ]
-                              : []),
-                            {
-                              label: "Delete",
-                              icon: (
-                                <Trash size={16} className="text-red-500" />
-                              ),
-                              onClick: () => handleDeleteConfirm(vendor.id),
-                              variant: "danger",
-                            },
-                          ]}
-                        />
-                      </td> */}
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {vendor.status === OrganizationStatus.PENDING && (
+                            <Link
+                              href={`/vendors/applications/${vendor.id}`}
+                              className="px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-500 hover:bg-amber-600 text-white transition-colors whitespace-nowrap"
+                            >
+                              Review
+                            </Link>
+                          )}
+                          <ActionMenu
+                            align="end"
+                            items={[
+                              {
+                                label: "View Details",
+                                icon: <Eye size={16} className="text-blue-500" />,
+                                onClick: () =>
+                                  router.push(`/vendors/${vendor.id}`),
+                              },
+                              {
+                                label: "Edit",
+                                icon: (
+                                  <Edit size={16} className="text-amber-500" />
+                                ),
+                                onClick: () =>
+                                  router.push(`/vendors/edit/${vendor.id}`),
+                              },
+                              {
+                                label: "Review Application",
+                                icon: (
+                                  <ClipboardCheck
+                                    size={16}
+                                    className="text-amber-500"
+                                  />
+                                ),
+                                onClick: () =>
+                                  router.push(
+                                    `/vendors/applications/${vendor.id}`
+                                  ),
+                              },
+                              {
+                                label: "Delete",
+                                icon: (
+                                  <Trash size={16} className="text-red-500" />
+                                ),
+                                onClick: () => handleDeleteConfirm(vendor.id),
+                                variant: "danger",
+                              },
+                            ]}
+                          />
+                        </div>
+                      </td>
                     </motion.tr>
                   ))
                 ) : (

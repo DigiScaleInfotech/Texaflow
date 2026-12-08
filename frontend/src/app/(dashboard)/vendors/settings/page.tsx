@@ -47,6 +47,7 @@ interface GSTSetting {
 interface SubscriptionPlan {
   id: string;
   name: string;
+  description?: string;
   price: number;
   billingCycle:
     | "free"
@@ -125,6 +126,7 @@ export default function VendorSettingsPage() {
   const [subscriptionPlans, setSubscriptionPlans] = useState<
     SubscriptionPlan[]
   >([]);
+  const [deletedPlanIds, setDeletedPlanIds] = useState<string[]>([]);
   const [requiredDocuments, setRequiredDocuments] = useState<string[]>([]);
   const [newFeatureInputs, setNewFeatureInputs] = useState<{ [planId: string]: string }>({});
 
@@ -197,8 +199,9 @@ export default function VendorSettingsPage() {
   const fetchSubscriptionPlans = async () => {
     setIsLoading((prev) => ({ ...prev, plans: true }));
     try {
-      const response = await apiService.get("/subscription/plans");
+      const response = await apiService.get("/subscription/plans?includeInactive=true");
       setSubscriptionPlans(response.data.plans || []);
+      setDeletedPlanIds([]);
     } catch (error) {
       console.error("Failed to fetch subscription plans:", error);
       toast.error("Failed to load subscription plans");
@@ -245,7 +248,9 @@ export default function VendorSettingsPage() {
       // Save subscription plans to API
       await apiService.put("/subscription/plans", {
         plans: subscriptionPlans,
+        deletedPlanIds,
       });
+      setDeletedPlanIds([]);
 
       toast.success("Settings saved successfully");
       router.push("/vendors");
@@ -334,13 +339,26 @@ export default function VendorSettingsPage() {
     const newPlan: SubscriptionPlan = {
       id: `plan-${Date.now()}`,
       name: "New Plan",
+      description: "",
       price: 0,
-      billingCycle: "monthly",
-      features: ["Feature 1"],
-      isActive: false,
+      billingCycle: "free",
+      features: ["Full feature access"],
+      isActive: true,
     };
 
     setSubscriptionPlans([...subscriptionPlans, newPlan]);
+  };
+
+  // Handler for making all plans free
+  const handleMakeAllFree = () => {
+    setSubscriptionPlans(
+      subscriptionPlans.map((plan) => ({
+        ...plan,
+        price: 0,
+        billingCycle: "free",
+      }))
+    );
+    toast.info("All plans set to ₹0 Free — click Save Settings to apply");
   };
 
   // Handler for toggling plan active status
@@ -354,6 +372,11 @@ export default function VendorSettingsPage() {
 
   // Handler for deleting a subscription plan
   const handleDeletePlan = (id: string) => {
+    if (
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ) {
+      setDeletedPlanIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    }
     setSubscriptionPlans(subscriptionPlans.filter((plan) => plan.id !== id));
   };
 
@@ -822,21 +845,39 @@ export default function VendorSettingsPage() {
           {/* Subscription Plans Tab */}
           {activeTab === "subscription" && (
             <div className="space-y-6">
-              <div className="flex flex-wrap gap-2 justify-between items-center">
+              <div className="flex flex-wrap gap-3 justify-between items-center">
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white">
                   Vendor Subscription Plans
                 </h3>
-               
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleMakeAllFree}
+                    disabled={isLoading.plans || subscriptionPlans.length === 0}
+                    className="px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg text-sm font-medium hover:bg-green-200 dark:hover:bg-green-800/40 transition-colors"
+                  >
+                    Make All Free (₹0)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddPlan}
+                    disabled={isLoading.plans}
+                    className="px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium flex items-center hover:bg-blue-200 dark:hover:bg-blue-800/40 transition-colors"
+                  >
+                    <Plus size={16} className="mr-1" />
+                    Add Plan
+                  </button>
+                </div>
               </div>
 
               <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800/50 rounded-lg p-4 text-sm text-purple-800 dark:text-purple-300 flex items-start gap-3">
                 <HelpCircle size={18} className="mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="font-medium mb-1">Subscription Plans</p>
+                  <p className="font-medium mb-1">Connected Across TexaFlow</p>
                   <p>
-                    Configure vendor subscription plans with different features
-                    and pricing. These plans will be available for vendors to
-                    choose from during registration.
+                    Any active plan, price (₹0 Free or paid), billing cycle, and
+                    features saved here automatically update the public Landing
+                    Pricing page, Vendor Registration, and Vendor Portal.
                   </p>
                 </div>
               </div>
@@ -852,25 +893,66 @@ export default function VendorSettingsPage() {
                       key={plan.id}
                       className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800"
                     >
-                      <div className="bg-gray-50 dark:bg-gray-700 p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                      <div className="bg-gray-50 dark:bg-gray-700 p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
                           <Star
                             size={20}
-                            className={
+                            className={`flex-shrink-0 ${
                               plan.isActive
                                 ? "text-yellow-500"
                                 : "text-gray-400"
-                            }
+                            }`}
                           />
-                          <h4 className="font-medium text-gray-900 dark:text-white">
-                            {plan.name}
-                          </h4>
+                          <input
+                            type="text"
+                            value={plan.name}
+                            onChange={(e) =>
+                              setSubscriptionPlans(
+                                subscriptionPlans.map((p) =>
+                                  p.id === plan.id
+                                    ? { ...p, name: e.target.value }
+                                    : p
+                                )
+                              )
+                            }
+                            className="font-medium text-gray-900 dark:text-white bg-transparent border border-transparent hover:border-gray-300 dark:hover:border-gray-600 focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 rounded px-2 py-0.5 text-base w-full focus:outline-none"
+                            placeholder="Plan Name"
+                          />
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-2 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => showDeleteConfirmation("plan", plan.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                            title="Delete plan"
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </div>
                       </div>
 
                       <div className="p-4 space-y-4">
+                        {/* Plan Subtitle / Description */}
+                        <div>
+                          <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                            Tagline / Description (shown on Pricing page)
+                          </label>
+                          <input
+                            type="text"
+                            value={plan.description || ""}
+                            onChange={(e) =>
+                              setSubscriptionPlans(
+                                subscriptionPlans.map((p) =>
+                                  p.id === plan.id
+                                    ? { ...p, description: e.target.value }
+                                    : p
+                                )
+                              )
+                            }
+                            className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm"
+                            placeholder="e.g., Best for growing textile units & traders"
+                          />
+                        </div>
                         {/* Price Input & Free Badge */}
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
@@ -1044,18 +1126,27 @@ export default function VendorSettingsPage() {
                         
                       </div>
 
-                      <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600">
-                        <div className="flex items-center">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs ${
-                              plan.isActive
-                                ? "bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300"
-                                : "bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-300"
-                            }`}
-                          >
-                            {plan.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
+                      <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600 flex items-center justify-between">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                            plan.isActive
+                              ? "bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300"
+                              : "bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
+                          }`}
+                        >
+                          {plan.isActive ? "Active (Visible on Pricing)" : "Hidden / Inactive"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePlanStatus(plan.id)}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            plan.isActive
+                              ? "bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100"
+                              : "bg-green-600 hover:bg-green-700 text-white"
+                          }`}
+                        >
+                          {plan.isActive ? "Hide Plan" : "Activate Plan"}
+                        </button>
                       </div>
                     </div>
                   ))}

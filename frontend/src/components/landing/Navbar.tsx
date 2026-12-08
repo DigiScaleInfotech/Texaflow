@@ -383,7 +383,7 @@ export default function Navbar() {
               onMouseEnter={() => handleOpen(null)}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13.5px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all active:scale-[0.98]"
             >
-              <span>Start Free Trial</span>
+              <span>Get Started Free</span>
               <ArrowRight className="w-3.5 h-3.5 stroke-[2.4]" />
             </Link>
           </div>
@@ -400,7 +400,7 @@ export default function Navbar() {
               href="/auth/vendor/register"
               className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 rounded-lg"
             >
-              <span>Free Trial</span>
+              <span>Start Free</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
             <button
@@ -494,7 +494,7 @@ export default function Navbar() {
                         onClick={() => setOpenMenu(null)}
                         className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 transition-colors"
                       >
-                        <span>Start free trial</span>
+                        <span>Get started free</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
@@ -570,7 +570,7 @@ export default function Navbar() {
                         onClick={() => setOpenMenu(null)}
                         className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 transition-colors"
                       >
-                        <span>Start free trial</span>
+                        <span>Get started free</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
@@ -820,7 +820,7 @@ export default function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl"
             >
-              <span>Start Free Trial</span>
+              <span>Get Started Free</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

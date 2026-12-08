@@ -200,7 +200,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           },
         ]
       : []),
-    ...(isVendor
+    ...(isVendor && process.env.NEXT_PUBLIC_ENABLE_SUBSCRIPTIONS === "true"
       ? [
           {
             label: "Subscription",

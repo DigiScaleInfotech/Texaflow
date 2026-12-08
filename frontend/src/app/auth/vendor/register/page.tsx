@@ -80,6 +80,47 @@ export default function VendorRegisterPage() {
     {}
   );
 
+  // Connected live plans from Admin Settings
+  const [availablePlans, setAvailablePlans] = useState<
+    Array<{ id: string; name: string; price: number | string; billingCycle: string }>
+  >([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9000/api";
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const requestedPlan = params?.get("plan") || "";
+    const requestedPlanName = params?.get("planName") || "";
+
+    fetch(`${apiBase}/subscription/plans`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { plans: [] }))
+      .then((data) => {
+        const list = Array.isArray(data?.plans) ? data.plans : [];
+        setAvailablePlans(list);
+        if (list.length > 0) {
+          const matched =
+            list.find((p: any) => p.id === requestedPlan) ||
+            list.find(
+              (p: any) =>
+                requestedPlanName &&
+                p.name?.toLowerCase() === requestedPlanName.toLowerCase()
+            ) ||
+            list.find(
+              (p: any) =>
+                requestedPlan &&
+                p.name?.toLowerCase() === requestedPlan.toLowerCase()
+            ) ||
+            list[0];
+          if (matched) {
+            setSelectedPlanId(matched.id);
+            localStorage.setItem("preferredSubscriptionPlanId", matched.id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Fetch required documents from the backend
   useEffect(() => {
     async function fetchRequiredDocuments() {
@@ -1725,9 +1766,39 @@ export default function VendorRegisterPage() {
       <div className="glass-card rounded-2xl shadow-xl bg-white dark:bg-[#212836] border border-gray-200 dark:border-gray-700/60 max-w-2xl mx-auto w-full flex flex-col max-h-[calc(100vh-2rem)] backdrop-blur-sm overflow-hidden">
         {/* Header */}
         <div className="shrink-0 pt-6 pb-4 px-6 sm:px-8 border-b border-gray-100 dark:border-gray-800/40">
-          <h2 className="text-2xl font-bold mb-3 text-center text-gray-800 dark:text-gray-100">
+          <h2 className="text-2xl font-bold mb-2 text-center text-gray-800 dark:text-gray-100">
             Vendor Registration
           </h2>
+
+          {availablePlans.length > 0 && !isSubmitting && (
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+              <span className="text-gray-500 dark:text-gray-400 font-medium">
+                Selected Plan:
+              </span>
+              <select
+                value={selectedPlanId}
+                onChange={(e) => {
+                  setSelectedPlanId(e.target.value);
+                  localStorage.setItem("preferredSubscriptionPlanId", e.target.value);
+                }}
+                aria-label="Selected subscription plan"
+                className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {availablePlans.map((plan) => {
+                  const isFree =
+                    Number(plan.price) === 0 || plan.billingCycle === "free";
+                  return (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} —{" "}
+                      {isFree
+                        ? "₹0 Free"
+                        : `₹${Number(plan.price).toLocaleString("en-IN")} (${plan.billingCycle})`}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
 
           {/* Step Indicator - Static (hide during submission confirmation) */}
           {!isSubmitting && renderStepIndicator()}

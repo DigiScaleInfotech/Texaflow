@@ -3,6 +3,7 @@ import { getRepository } from "../config/database";
 import { Organization } from "../entities/organization.entity";
 import { OrganizationStatus } from "../interface/organization";
 import { User } from "../entities/user.entity";
+import { SubscriptionController } from "./subscription.controller";
 
 export class AdminController {
   /**
@@ -29,6 +30,8 @@ export class AdminController {
       }
 
       await organizationRepository.save(organization);
+
+      await SubscriptionController.ensureDefaultFreeSubscription(organization);
 
       res.json({
         message: "Organization approved successfully",

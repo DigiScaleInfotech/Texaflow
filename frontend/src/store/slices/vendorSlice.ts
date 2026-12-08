@@ -19,11 +19,20 @@ interface Vendor {
 }
 
 // Define state interface
+interface StatusCounts {
+  all: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  blocked: number;
+}
+
 interface VendorState {
   vendors: Vendor[];
   currentVendor: Vendor | null;
   loading: boolean;
   error: string | null;
+  statusCounts: StatusCounts;
   pagination: {
     page: number;
     limit: number;
@@ -38,6 +47,13 @@ const initialState: VendorState = {
   currentVendor: null,
   loading: false,
   error: null,
+  statusCounts: {
+    all: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    blocked: 0,
+  },
   pagination: {
     page: 1,
     limit: 10,
@@ -55,6 +71,13 @@ export const fetchVendors = createAsyncThunk(
       const data  = response.data;
       return {
         vendors: data.vendors || [],
+        statusCounts: data.statusCounts || {
+          all: data.total || 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          blocked: 0,
+        },
         pagination: {
           total: data.total || 0,
           page: data.page || 1,
@@ -159,6 +182,9 @@ const vendorSlice = createSlice({
       state.loading = false;
       state.vendors = action.payload.vendors;
       state.pagination = action.payload.pagination;
+      if (action.payload.statusCounts) {
+        state.statusCounts = action.payload.statusCounts;
+      }
     });
     builder.addCase(fetchVendors.rejected, (state, action) => {
       state.loading = false;

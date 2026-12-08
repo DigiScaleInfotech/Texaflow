@@ -99,8 +99,8 @@ export default function PendingApprovalPage() {
 
           <div className="p-4 mt-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
             <p className="text-sm text-blue-700 dark:text-blue-300">
-              The approval process typically takes 1-2 business days. We'll
-              notify you by email once a decision has been made.
+              Within 24 hours, the Admin will review and approve your
+              application. We&apos;ll notify you by email once approved.
             </p>
           </div>
         </div>

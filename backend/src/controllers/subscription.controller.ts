@@ -10,19 +10,126 @@ interface CustomRequest extends Request {
   user?: any;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function resolveDurationMonths(billingCycle?: string, fallback = 1): number {
+  switch (billingCycle) {
+    case "free":
+      return 12;
+    case "monthly":
+      return 1;
+    case "3 months":
+      return 3;
+    case "6 months":
+      return 6;
+    case "1 year":
+      return 12;
+    default:
+      return fallback;
+  }
+}
+
+function applyPlanFields(plan: any, item: any): void {
+  if (item.name !== undefined && String(item.name).trim()) {
+    plan.name = String(item.name).trim();
+  }
+  if (item.billingCycle !== undefined) {
+    plan.billingCycle = item.billingCycle;
+  }
+  if (item.price !== undefined) {
+    plan.price = item.billingCycle === "free" ? 0 : Math.max(0, Number(item.price) || 0);
+  } else if (item.billingCycle === "free") {
+    plan.price = 0;
+  }
+  if (item.features !== undefined) {
+    const raw = Array.isArray(item.features) ? item.features : [item.features];
+    // Prevent comma splitting corruption in TypeORM simple-array storage
+    plan.features = raw
+      .map((f: any) => String(f).replace(/,/g, "").trim())
+      .filter(Boolean);
+  }
+  if (item.isActive !== undefined) {
+    plan.isActive = Boolean(item.isActive);
+  }
+  if (item.description !== undefined) {
+    plan.description = item.description ? String(item.description).trim() : "";
+  }
+  if (item.durationMonths !== undefined) {
+    plan.durationMonths = Number(item.durationMonths) || resolveDurationMonths(plan.billingCycle, 1);
+  } else if (item.billingCycle !== undefined) {
+    plan.durationMonths = resolveDurationMonths(item.billingCycle, plan.durationMonths || 1);
+  }
+}
+
 export class SubscriptionController {
   /**
-   * Get all subscription plans
+   * Auto-assign an active free plan to an organization (e.g. on Admin approval)
+   * when no active paid subscription is already attached.
+   */
+  static async ensureDefaultFreeSubscription(organization: any): Promise<void> {
+    try {
+      const subscriptionRepository = getRepository(OrganizationSubscription);
+      const existing = await subscriptionRepository.findOne({
+        where: {
+          organizationId: organization.id,
+          status: SubscriptionStatus.ACTIVE,
+        },
+      });
+      if (existing) return;
+
+      const planRepository = getRepository(SubscriptionPlan);
+      const activePlans = await planRepository.find({
+        where: { isActive: true },
+        order: { price: "ASC", createdAt: "ASC" },
+      });
+
+      const freePlan = activePlans.find(
+        (p) => Number(p.price) === 0 || p.billingCycle === "free"
+      );
+      if (!freePlan) return;
+
+      const startDate = new Date();
+      const endDate = new Date(startDate);
+      const days =
+        freePlan.billingCycle === "free"
+          ? 365
+          : resolveDurationMonths(freePlan.billingCycle, freePlan.durationMonths || 1) * 30;
+      endDate.setDate(startDate.getDate() + days);
+
+      const subscription = subscriptionRepository.create({
+        organizationId: organization.id,
+        planId: freePlan.id,
+        startDate,
+        endDate,
+        status: SubscriptionStatus.ACTIVE,
+      });
+      await subscriptionRepository.save(subscription);
+
+      const organizationRepository = getRepository(Organization);
+      organization.subscriptionStartDate = startDate;
+      organization.subscriptionEndDate = endDate;
+      organization.hasActiveSubscription = true;
+      organization.currentSubscriptionId = subscription.id;
+      await organizationRepository.save(organization);
+    } catch (error) {
+      console.error("Failed to auto-assign free subscription:", error);
+    }
+  }
+
+  /**
+   * Get all subscription plans (public returns active plans only; Admin passes ?includeInactive=true)
    */
   static async getSubscriptionPlans(
     req: Request,
     res: Response
   ): Promise<void> {
     try {
+      const includeInactive = req.query.includeInactive === "true";
       const planRepository = getRepository(SubscriptionPlan);
       const plans = await planRepository.find({
-        where: { isActive: true },
-        order: { price: "ASC" },
+        where: includeInactive ? {} : { isActive: true },
+        order: { price: "ASC", createdAt: "ASC" },
       });
 
       res.json({
@@ -397,7 +504,7 @@ export class SubscriptionController {
     res: Response
   ): Promise<void> {
     try {
-      const { plans } = req.body;
+      const { plans, deletedPlanIds } = req.body;
       if (!Array.isArray(plans)) {
         res.status(400).json({ message: "Plans array is required" });
         return;
@@ -405,22 +512,48 @@ export class SubscriptionController {
 
       const planRepository = getRepository(SubscriptionPlan);
 
-      for (const item of plans) {
-        if (item.id) {
-          const existing = await planRepository.findOne({ where: { id: item.id } });
-          if (existing) {
-            if (item.name !== undefined) existing.name = item.name;
-            if (item.price !== undefined) existing.price = Number(item.price);
-            if (item.billingCycle !== undefined) existing.billingCycle = item.billingCycle;
-            if (item.features !== undefined) existing.features = Array.isArray(item.features) ? item.features : [item.features];
-            if (item.isActive !== undefined) existing.isActive = item.isActive;
-            if (item.durationMonths !== undefined) existing.durationMonths = Number(item.durationMonths);
-            await planRepository.save(existing);
+      // Handle explicit deletions safely (soft-deactivate if linked to historical subscriptions)
+      if (Array.isArray(deletedPlanIds)) {
+        const subscriptionRepository = getRepository(OrganizationSubscription);
+        for (const rawId of deletedPlanIds) {
+          const id = String(rawId || "");
+          if (!UUID_REGEX.test(id)) continue;
+          const usageCount = await subscriptionRepository.count({ where: { planId: id } });
+          if (usageCount > 0) {
+            await planRepository.update({ id }, { isActive: false });
+          } else {
+            await planRepository.delete({ id });
           }
         }
       }
 
-      const updatedPlans = await planRepository.find({ order: { price: "ASC" } });
+      for (const item of plans) {
+        const itemId = String(item?.id || "");
+        if (UUID_REGEX.test(itemId)) {
+          const existing = await planRepository.findOne({ where: { id: itemId } });
+          if (existing) {
+            applyPlanFields(existing, item);
+            await planRepository.save(existing);
+            continue;
+          }
+        }
+
+        // Create new plan when id is temporary/non-UUID
+        const created = planRepository.create({
+          name: item?.name ? String(item.name).trim() : "New Plan",
+          price: 0,
+          billingCycle: item?.billingCycle || "free",
+          features: [],
+          isActive: item?.isActive !== undefined ? Boolean(item.isActive) : true,
+          durationMonths: 1,
+        });
+        applyPlanFields(created, item || {});
+        await planRepository.save(created);
+      }
+
+      const updatedPlans = await planRepository.find({
+        order: { price: "ASC", createdAt: "ASC" },
+      });
       res.json({ message: "Subscription plans updated successfully", plans: updatedPlans });
     } catch (error) {
       console.error("Error updating subscription plans:", error);
@@ -437,8 +570,6 @@ export class SubscriptionController {
   ): Promise<void> {
     try {
       const { id } = req.params;
-      const { name, price, billingCycle, features, isActive, durationMonths } = req.body;
-
       const planRepository = getRepository(SubscriptionPlan);
       const plan = await planRepository.findOne({ where: { id } });
 
@@ -447,13 +578,7 @@ export class SubscriptionController {
         return;
       }
 
-      if (name !== undefined) plan.name = name;
-      if (price !== undefined) plan.price = Number(price);
-      if (billingCycle !== undefined) plan.billingCycle = billingCycle;
-      if (features !== undefined) plan.features = Array.isArray(features) ? features : [features];
-      if (isActive !== undefined) plan.isActive = isActive;
-      if (durationMonths !== undefined) plan.durationMonths = Number(durationMonths);
-
+      applyPlanFields(plan, req.body || {});
       await planRepository.save(plan);
       res.json({ message: "Plan updated successfully", plan });
     } catch (error) {

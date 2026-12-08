@@ -4,7 +4,9 @@ import { Organization } from "../entities/organization.entity";
 import { User } from "../entities/user.entity";
 import { Document } from "../entities/document.entity";
 import { OrganizationStatus } from "../interface/organization";
+import { DocumentStatus } from "../interface/document";
 import { MailService } from "../services/mail.service";
+import { SubscriptionController } from "./subscription.controller";
 
 // Define a custom request interface with the user property
 interface CustomRequest extends Request {
@@ -120,12 +122,39 @@ export class VendorApplicationController {
         };
       });
 
+      const rawCounts = await organizationRepository
+        .createQueryBuilder("org")
+        .select("org.status", "status")
+        .addSelect("COUNT(*)::int", "count")
+        .where("COALESCE(org.email, '') != :adminEmail", {
+          adminEmail: "admin@textiles.com",
+        })
+        .groupBy("org.status")
+        .getRawMany();
+
+      const statusCounts = {
+        all: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        blocked: 0,
+      };
+      for (const row of rawCounts) {
+        const c = Number(row.count) || 0;
+        statusCounts.all += c;
+        if (row.status === OrganizationStatus.PENDING) statusCounts.pending = c;
+        else if (row.status === OrganizationStatus.APPROVED) statusCounts.approved = c;
+        else if (row.status === OrganizationStatus.REJECTED) statusCounts.rejected = c;
+        else if (row.status === OrganizationStatus.BLOCKED) statusCounts.blocked = c;
+      }
+
       res.json({
         applications: formattedApplications,
         total,
         page,
         limit,
         totalPages: Math.ceil(total / limit),
+        statusCounts,
       });
     } catch (error) {
       console.error("Error fetching vendor applications:", error);
@@ -265,6 +294,11 @@ export class VendorApplicationController {
         return;
       }
 
+      // Connect Admin Subscription Plans on approval: auto-assign active free plan if available
+      if (status === OrganizationStatus.APPROVED) {
+        await SubscriptionController.ensureDefaultFreeSubscription(application);
+      }
+
       // Also update document statuses if application is approved or rejected
       if (
         status === OrganizationStatus.APPROVED ||
@@ -279,8 +313,8 @@ export class VendorApplicationController {
             for (const doc of documents) {
               doc.status =
                 status === OrganizationStatus.APPROVED
-                  ? "approved"
-                  : "rejected";
+                  ? DocumentStatus.VERIFIED
+                  : DocumentStatus.REJECTED;
             }
             await documentRepository.save(documents);
           }

@@ -8,6 +8,7 @@ export interface SubscriptionPlan {
   name: string;
   price: number;
   billingCycle:
+    | "free"
     | "monthly"
     | "quarterly"
     | "yearly"

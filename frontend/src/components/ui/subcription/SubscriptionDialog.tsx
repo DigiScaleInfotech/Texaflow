@@ -212,24 +212,27 @@ export default function SubscriptionDialog({
   // Set default plan once plans are loaded
   useEffect(() => {
     if (filteredPlans.length > 0 && !selectedPlan) {
+      const preferredId =
+        typeof window !== "undefined"
+          ? localStorage.getItem("preferredSubscriptionPlanId")
+          : null;
       setSelectedPlan(
-        filteredPlans.find((p: any) => p.id === "plan-3")?.id ||
+        (preferredId && filteredPlans.find((p: any) => p.id === preferredId)?.id) ||
+          filteredPlans.find((p: any) => p.id === "plan-3")?.id ||
           filteredPlans[0]?.id
       );
     }
   }, [filteredPlans, selectedPlan]);
 
-  // Fetch plans with cancellation
+  // Fetch latest active plans whenever dialog opens
   useEffect(() => {
-    if (isOpen && plans.length === 0) {
-      console.log("Fetching subscription plans from backend");
+    if (isOpen) {
       const promise = dispatch(fetchSubscriptionPlans());
       return () => {
-        // Clean up fetch if needed
         if (promise.abort) promise.abort();
       };
     }
-  }, [dispatch, isOpen, plans.length]);
+  }, [dispatch, isOpen]);
 
   // Fetch GST rate
   useEffect(() => {

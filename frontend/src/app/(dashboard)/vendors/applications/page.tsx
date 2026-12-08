@@ -82,6 +82,13 @@ export default function VendorApplicationsPage() {
 
   // State for applications data
   const [applications, setApplications] = useState<Application[]>([]);
+  const [statusCounts, setStatusCounts] = useState({
+    all: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    blocked: 0,
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,6 +123,9 @@ export default function VendorApplicationsPage() {
       });
 
       setApplications(response.applications || []);
+      if (response.statusCounts) {
+        setStatusCounts(response.statusCounts);
+      }
       setPagination({
         page: response.page || 1,
         limit: response.limit || 10,
@@ -362,33 +372,55 @@ export default function VendorApplicationsPage() {
           </div>
 
           <div className="flex flex-wrap gap-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2">
-                <Filter size={16} className="text-gray-400" />
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Status:
-                </span>
-              </div>
-              <Select value={filters.status} onValueChange={handleStatusChange}>
-                <SelectTrigger className="w-[140px] sm:w-[160px]">
-                  <SelectValue placeholder="All Applications" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Applications</SelectItem>
-                  <SelectItem value={OrganizationStatus.PENDING}>
-                    Pending
-                  </SelectItem>
-                  <SelectItem value={OrganizationStatus.APPROVED}>
-                    Approved
-                  </SelectItem>
-                  <SelectItem value={OrganizationStatus.REJECTED}>
-                    Rejected
-                  </SelectItem>
-                  <SelectItem value={OrganizationStatus.BLOCKED}>
-                    Blocked
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { key: "all", label: "All", count: statusCounts.all },
+                {
+                  key: OrganizationStatus.PENDING,
+                  label: "Pending",
+                  count: statusCounts.pending,
+                },
+                {
+                  key: OrganizationStatus.APPROVED,
+                  label: "Approved",
+                  count: statusCounts.approved,
+                },
+                {
+                  key: OrganizationStatus.REJECTED,
+                  label: "Rejected",
+                  count: statusCounts.rejected,
+                },
+                {
+                  key: OrganizationStatus.BLOCKED,
+                  label: "Blocked",
+                  count: statusCounts.blocked,
+                },
+              ].map((tab) => {
+                const active = filters.status === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => handleStatusChange(tab.key)}
+                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors flex items-center gap-1.5 ${
+                      active
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-gray-50 dark:bg-gray-800/70 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-2">

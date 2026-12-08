@@ -46,7 +46,7 @@ const FOOTER_COLUMNS = [
       { label: "Product Suite", href: "/#products" },
       { label: "Before vs With", href: "/#comparison" },
       { label: "FAQs", href: "/#faq" },
-      { label: "Start Free Trial", href: "/auth/vendor/register" },
+      { label: "Get Started Free", href: "/auth/vendor/register" },
       { label: "Sign In", href: "/auth/login" },
     ],
   },
@@ -231,7 +231,7 @@ export default function Footer() {
               </span>
 
               <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.15]">
-                Start your free trial today
+                Start using TexaFlow free today
               </h2>
 
               <p className="mt-2.5 text-sm sm:text-[16px] text-blue-100/95 leading-relaxed max-w-lg mx-auto">

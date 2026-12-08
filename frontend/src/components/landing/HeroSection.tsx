@@ -76,7 +76,7 @@ export default function HeroSection() {
                 href="/auth/vendor/register"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14.5px] font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/25 active:scale-[0.98] transition-all"
               >
-                <span>Start 14-day free trial</span>
+                <span>Get started free</span>
                 <ChevronRight className="w-4 h-4 stroke-[2.5]" />
               </Link>
 
@@ -93,7 +93,7 @@ export default function HeroSection() {
             <div className="mt-9 pt-6 border-t border-slate-200/70 flex flex-wrap items-center gap-6 sm:gap-7 text-sm sm:text-[14.5px] text-slate-600 font-medium">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
-                <span>14-day free trial</span>
+                <span>100% Free Early Access</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 shrink-0" />

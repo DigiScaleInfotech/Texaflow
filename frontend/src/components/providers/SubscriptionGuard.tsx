@@ -15,6 +15,9 @@ interface LocalStorageSubscriptionInfo {
   lastChecked: string;
 }
 
+const SUBSCRIPTIONS_ENABLED =
+  process.env.NEXT_PUBLIC_ENABLE_SUBSCRIPTIONS === "true";
+
 export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -139,8 +142,9 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
     return false;
   }, [subscriptionInfo, currentSubscription, localStorageSubscription]);
 
-  // Only fetch if we don't have subscription info yet and no valid localStorage data
+  // Only fetch if subscriptions are enabled and we don't have subscription info yet
   useEffect(() => {
+    if (!SUBSCRIPTIONS_ENABLED) return;
     if (
       isVendor &&
       !subscriptionLoading &&
@@ -169,6 +173,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
 
   // Optimized redirection logic with localStorage support
   useEffect(() => {
+    if (!SUBSCRIPTIONS_ENABLED) return;
     if (userLoading) return;
     if (!user) return;
 
