@@ -67,7 +67,7 @@ export const fetchVendors = createAsyncThunk(
   "vendor/fetchVendors",
   async (params: Record<string, any> = {}, { rejectWithValue }) => {
     try {
-      const response = await apiService.get("/vendors", params);
+      const response = await apiService.get("/vendors", { params });
       const data  = response.data;
       return {
         vendors: data.vendors || [],

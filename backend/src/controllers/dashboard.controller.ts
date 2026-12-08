@@ -230,34 +230,35 @@ export class DashboardController {
       // Get the Order repository
       const orderRepo = getRepository(Order);
 
-      // More simplified query that gets all orders for the year
-      const allOrders = await orderRepo.find({
-        where: {
-          organizationId,
-          orderDate: Between(
+      // Aggregate monthly totals directly in SQL (avoids eager-loading order_items when selecting partial columns)
+      const rows: Array<{ month_num: number; total_sales: string | number }> =
+        await orderRepo.query(
+          `
+            SELECT
+              EXTRACT(MONTH FROM "orderDate")::int AS month_num,
+              COALESCE(SUM(total), 0) AS total_sales
+            FROM orders
+            WHERE "organizationId" = $1
+              AND "orderDate" >= $2
+              AND "orderDate" <= $3
+            GROUP BY month_num
+          `,
+          [
+            organizationId,
             new Date(`${year}-01-01T00:00:00.000Z`),
-            new Date(`${year}-12-31T23:59:59.999Z`)
-          ),
-        },
-        select: ["orderDate", "total"],
-      });
-
-      console.log(`Found ${allOrders.length} orders for year ${year}`);
-
-      // Log a few orders for debugging
-      if (allOrders.length > 0) {
-        console.log("Sample orders:", allOrders.slice(0, 3));
-      }
+            new Date(`${year}-12-31T23:59:59.999Z`),
+          ]
+        );
 
       // Initialize revenue array with 12 months
       const revenueData = Array(12).fill(0);
 
-      // Process each order and add its total to the appropriate month
-      allOrders.forEach((order) => {
-        const orderDate = new Date(order.orderDate);
-        const month = orderDate.getMonth(); // 0-based month index (0 = January)
-        revenueData[month] += Number(order.total || 0);
-      });
+      for (const row of rows) {
+        const monthIdx = Number(row.month_num) - 1; // 1-12 -> 0-11
+        if (monthIdx >= 0 && monthIdx < 12) {
+          revenueData[monthIdx] = Number(row.total_sales || 0);
+        }
+      }
 
       const months = [
         "Jan",

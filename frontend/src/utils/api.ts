@@ -89,8 +89,12 @@ const serializeParams = (params: any): string => {
 // Update get method to use the serializer
 const get = async (endpoint: string, params: any = {}) => {
   try {
-    // Use the serializer for query params
-    const queryString = params.params ? serializeParams(params.params) : "";
+    // Support both apiService.get(url, { params }) and apiService.get(url, params)
+    const rawParams = params?.params ? params.params : params;
+    const queryString =
+      rawParams && typeof rawParams === "object" && Object.keys(rawParams).length > 0
+        ? serializeParams(rawParams)
+        : "";
     // Use the api instance which already includes credentials and interceptors
     const response = await api.get(`${endpoint}${queryString}`);
     return response;
