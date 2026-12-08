@@ -15,13 +15,20 @@ import { Product } from "../entities/product.entity";
 dotenv.config();
 
 // Configuration for the connection
+const shouldSynchronize =
+  process.env.DB_SYNCHRONIZE === "true" || process.env.NODE_ENV !== "production";
+
 export const config = {
   type: "postgres" as const,
-  host: process.env.DB_HOST || "localhost",
-  port: parseInt(process.env.DB_PORT || "5432"),
-  username: process.env.DB_USERNAME || "postgres",
-  password: process.env.DB_PASSWORD || "988716", // Updated default password
-  database: process.env.DB_NAME || "textiles_db", // Updated default database name
+  ...(process.env.DATABASE_URL
+    ? { url: process.env.DATABASE_URL }
+    : {
+        host: process.env.DB_HOST || "localhost",
+        port: parseInt(process.env.DB_PORT || "5432"),
+        username: process.env.DB_USERNAME || "postgres",
+        password: process.env.DB_PASSWORD || "988716",
+        database: process.env.DB_NAME || "textiles_db",
+      }),
   entities: [
     User,
     Organization,
@@ -33,7 +40,7 @@ export const config = {
     SubscriptionPlan,
     Product, // Add Product entity here
   ],
-  synchronize: process.env.NODE_ENV !== "production",
+  synchronize: shouldSynchronize,
   logging:
     process.env.TYPEORM_LOGGING === "true"
       ? true

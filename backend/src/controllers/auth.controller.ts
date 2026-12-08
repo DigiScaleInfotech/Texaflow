@@ -44,12 +44,28 @@ const JWT_REFRESH_SECRET =
   process.env.JWT_REFRESH_SECRET || "your-refresh-secret-key";
 const ACCESS_TOKEN_EXPIRY = "30d"; // 15 minutes
 const REFRESH_TOKEN_EXPIRY = "7d"; // 7 days
+const COOKIE_SAMESITE = (
+  process.env.COOKIE_SAMESITE === "none" ||
+  process.env.COOKIE_SAMESITE === "strict" ||
+  process.env.COOKIE_SAMESITE === "lax"
+    ? process.env.COOKIE_SAMESITE
+    : "lax"
+) as "none" | "strict" | "lax";
+
 const COOKIE_OPTIONS = {
   httpOnly: true, // Prevents JavaScript access
-  secure: process.env.NODE_ENV === "production", // Only send over HTTPS in production
-  sameSite: "lax" as const, // Protects against CSRF while supporting top-level navigations
+  secure:
+    COOKIE_SAMESITE === "none" || process.env.NODE_ENV === "production", // Required for SameSite=None and HTTPS production
+  sameSite: COOKIE_SAMESITE,
   maxAge: 7 * 24 * 60 * 60 * 1000, // Match refresh token expiry (7 days)
   path: "/", // Available across the entire domain
+};
+
+const CLEAR_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: COOKIE_OPTIONS.secure,
+  sameSite: COOKIE_OPTIONS.sameSite,
+  path: "/",
 };
 
 // Add a simple in-memory store for verification codes
@@ -450,8 +466,8 @@ export class AuthController {
       }
 
       // Clear cookies
-      res.clearCookie("access_token", { path: "/" });
-      res.clearCookie("refresh_token", { path: "/" });
+      res.clearCookie("access_token", CLEAR_COOKIE_OPTIONS);
+      res.clearCookie("refresh_token", CLEAR_COOKIE_OPTIONS);
       res.json({ message: "Logged out successfully" });
     } catch (error) {
       console.error("Error logging out:", error);
@@ -577,8 +593,8 @@ export class AuthController {
         decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET);
       } catch (error) {
         // Clear invalid cookies
-        res.clearCookie("access_token", { path: "/" });
-        res.clearCookie("refresh_token", { path: "/" });
+        res.clearCookie("access_token", CLEAR_COOKIE_OPTIONS);
+        res.clearCookie("refresh_token", CLEAR_COOKIE_OPTIONS);
         res.status(401).json({ message: "Invalid refresh token" });
         return;
       }
@@ -598,8 +614,8 @@ export class AuthController {
 
       if (!session || new Date() > session.expiresAt) {
         // Clear invalid cookies if session is expired or not found
-        res.clearCookie("access_token", { path: "/" });
-        res.clearCookie("refresh_token", { path: "/" });
+        res.clearCookie("access_token", CLEAR_COOKIE_OPTIONS);
+        res.clearCookie("refresh_token", CLEAR_COOKIE_OPTIONS);
         res.status(401).json({
           message: "Session expired, please login again",
           code: "SESSION_EXPIRED",
