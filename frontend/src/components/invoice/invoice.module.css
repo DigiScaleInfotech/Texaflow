@@ -1,0 +1,628 @@
+.invoice {
+  position: relative;
+  width: 595px;
+  height: 842px;
+  background: #ffffff;
+  margin: 0 auto;
+  font-family: "Inter", sans-serif;
+}
+
+.invoiceContainer {
+  box-sizing: border-box;
+  position: absolute;
+  width: 540px;
+  height: 780px;
+  left: calc(50% - 540px / 2 - 0.5px);
+  top: calc(50% - 780px / 2);
+  border: 0.8px solid #000000;
+}
+
+/* Header */
+.header {
+  box-sizing: border-box;
+  position: absolute;
+  width: 538px;
+  height: 30px;
+  left: calc(50% - 538px / 2 - 0.5px);
+  top: 32px;
+  background: rgba(172, 172, 164, 0.5);
+  border-bottom: 0.8px solid #000000;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+  padding-top: 3px;
+}
+
+/* Company Address */
+.companyAddress {
+  position: absolute;
+  width: 355px;
+  height: 11px;
+  left: calc(50% - 355px / 2);
+  top: 72px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 9px;
+  line-height: 11px;
+  text-align: center;
+}
+
+/* Contact Info */
+.contactInfo {
+  position: absolute;
+  width: 78px;
+  height: 11px;
+  left: 482px;
+  top: 95px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 9px;
+  line-height: 11px;
+}
+
+/* Invoice Title */
+.invoiceTitle {
+  position: absolute;
+  width: 65px;
+  height: 15px;
+  left: calc(50% - 65px / 2);
+  top: 124px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+/* GST Info */
+.gstInfo {
+  position: absolute;
+  width: 44px;
+  height: 13px;
+  left: 34px;
+  top: 213px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.gstValue {
+  position: absolute;
+  width: 150px;
+  height: 13px;
+  left: 84px;
+  top: 213px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* State Code */
+.stateCode {
+  position: absolute;
+  width: 65px;
+  height: 13px;
+  left: 194px;
+  top: 213px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.stateValue {
+  position: absolute;
+  width: 100px;
+  height: 13px;
+  left: 260px;
+  top: 213px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Customer Details */
+.partyDetails {
+  position: absolute;
+  width: 220px;
+  height: 13px;
+  left: 34px;
+  top: 148px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.customerAddress {
+  position: absolute;
+  width: 220px;
+  height: 26px;
+  left: 34px;
+  top: 166px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Invoice Number */
+.invoiceNumber {
+  position: absolute;
+  width: 41px;
+  height: 13px;
+  left: calc(50% - 41px / 2 + 120px);
+  top: 148px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.invoiceNumberValue {
+  position: absolute;
+  left: calc(50% - 41px / 2 + 180px);
+  top: 148px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Date */
+.dateLabel {
+  position: absolute;
+  width: 31px;
+  height: 13px;
+  left: calc(50% - 31px / 2 + 120px);
+  top: 166px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.dateValue {
+  position: absolute;
+  left: calc(50% - 31px / 2 + 180px);
+  top: 166px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Broker */
+.broker {
+  position: absolute;
+  width: 47px;
+  height: 13px;
+  left: calc(50% - 47px / 2 + 120px);
+  top: 184px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.brokerValue {
+  position: absolute;
+  left: calc(50% - 47px / 2 + 180px);
+  top: 184px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Table Headers */
+.tableHeader {
+  box-sizing: border-box;
+  position: absolute;
+  width: 538px;
+  height: 25px;
+  left: calc(50% - 538px / 2 - 0.5px);
+  top: 234px;
+  background: rgba(209, 207, 197, 0.16);
+  border-bottom: 0.8px solid #000000;
+}
+
+/* Table Columns */
+.tableCol1,
+.tableCol2,
+.tableCol3,
+.tableCol4,
+.tableCol5,
+.tableCol6,
+.tableCol7 {
+  position: absolute;
+  top: 240px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.tableCol1 {
+  width: 15px;
+  height: 13px;
+  left: 20px;
+}
+
+.tableCol2 {
+  width: 74px;
+  height: 13px;
+  left: 80px;
+}
+
+.tableCol3 {
+  width: 19px;
+  height: 13px;
+  left: 180px;
+}
+
+.tableCol4 {
+  width: 37px;
+  height: 13px;
+  left: 240px;
+}
+
+.tableCol5 {
+  width: 43px;
+  height: 13px;
+  left: 310px;
+}
+
+.tableCol6 {
+  width: 24px;
+  height: 13px;
+  left: 380px;
+}
+
+.tableCol7 {
+  width: 42px;
+  height: 13px;
+  left: 480px;
+}
+
+/* Table Lines */
+.tableLine1,
+.tableLine2,
+.tableLine3,
+.tableLine4,
+.tableLine5,
+.tableLine6,
+.tableLine7 {
+  box-sizing: border-box;
+  position: absolute;
+  top: 234px;
+  bottom: 0;
+  width: 0.8px;
+  background: transparent;
+  border-right: 0.8px solid #000000;
+}
+
+.tableLine1 {
+  left: 40px;
+}
+.tableLine2 {
+  left: 160px;
+}
+.tableLine3 {
+  left: 220px;
+}
+.tableLine4 {
+  left: 280px;
+}
+.tableLine5 {
+  left: 340px;
+}
+.tableLine6 {
+  left: 440px;
+}
+.tableLine7 {
+  left: 538px;
+}
+
+/* Items Row 1 */
+.item1No,
+.item1Desc,
+.item1Qty,
+.item1Weight,
+.item1Cartoon,
+.item1Rate,
+.item1Amount {
+  position: absolute;
+  top: 263px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.item1No {
+  left: 20px;
+}
+.item1Desc {
+  left: 60px;
+}
+.item1Qty {
+  left: 180px;
+}
+.item1Weight {
+  left: 240px;
+}
+.item1Cartoon {
+  left: 310px;
+}
+.item1Rate {
+  left: 360px;
+}
+.item1Amount {
+  left: 440px;
+  text-align: right;
+}
+
+/* Totals Section */
+.subtotalHeader {
+  box-sizing: border-box;
+  position: absolute;
+  width: 538px;
+  height: 2px;
+  left: calc(50% - 538px / 2 - 0.5px);
+  top: 530px;
+  border-bottom: 0.8px solid #000000;
+}
+
+.subtotalLabel {
+  position: absolute;
+  width: 45px;
+  height: 13px;
+  left: 340px;
+  top: 540px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.subtotalValue {
+  position: absolute;
+  width: 68px;
+  height: 13px;
+  left: 480px;
+  top: 540px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: right;
+}
+
+/* GST Section */
+.gstLabel {
+  position: absolute;
+  width: 23px;
+  height: 13px;
+  left: 340px;
+  top: 560px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.gstRate {
+  position: absolute;
+  width: 21px;
+  height: 13px;
+  left: 370px;
+  top: 560px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.gstValue {
+  position: absolute;
+  width: 68px;
+  height: 13px;
+  left: 480px;
+  top: 560px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: right;
+}
+
+/* Total Section */
+.totalHeader {
+  box-sizing: border-box;
+  position: absolute;
+  width: 538px;
+  height: 25px;
+  left: calc(50% - 538px / 2 - 0.5px);
+  top: 580px;
+  background: rgba(209, 207, 197, 0.16);
+  border-bottom: 0.8px solid #000000;
+}
+
+.totalLabel {
+  position: absolute;
+  width: 77px;
+  height: 13px;
+  left: 340px;
+  top: 585px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.totalValue {
+  position: absolute;
+  width: 68px;
+  height: 13px;
+  left: 480px;
+  top: 585px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: right;
+}
+
+/* Bank Details */
+.bankDetailsTitle {
+  position: absolute;
+  width: 70px;
+  height: 13px;
+  left: 34px;
+  top: 610px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 13px;
+  text-decoration-line: underline;
+}
+
+.bankName,
+.bankAccount,
+.bankIfsc {
+  position: absolute;
+  left: 34px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.bankName {
+  top: 630px;
+}
+.bankAccount {
+  top: 650px;
+}
+.bankIfsc {
+  top: 670px;
+}
+
+.bankNameValue,
+.bankAccountValue,
+.bankIfscValue {
+  position: absolute;
+  left: 120px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.bankNameValue {
+  top: 630px;
+}
+.bankAccountValue {
+  top: 650px;
+}
+.bankIfscValue {
+  top: 670px;
+}
+
+/* Terms and Conditions */
+.termsTitle {
+  position: absolute;
+  width: 122px;
+  height: 13px;
+  left: 34px;
+  top: 700px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.terms1,
+.terms2,
+.terms3,
+.terms4,
+.terms5,
+.terms6,
+.terms7 {
+  position: absolute;
+  left: 34px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 9px;
+  line-height: 11px;
+}
+
+.terms1 {
+  top: 720px;
+}
+.terms2 {
+  top: 732px;
+}
+.terms3 {
+  top: 744px;
+}
+.terms4 {
+  top: 756px;
+}
+.terms5 {
+  top: 768px;
+}
+.terms6 {
+  top: 780px;
+}
+.terms7 {
+  top: 792px;
+  font-weight: 600;
+}
+
+/* Signature */
+.forTitle {
+  position: absolute;
+  width: 85px;
+  height: 13px;
+  right: 60px;
+  top: 720px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.signature {
+  position: absolute;
+  width: 136px;
+  height: 13px;
+  right: 30px;
+  top: 780px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Responsive styles for invoice preview */
+@media print {
+  .invoice {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .invoice {
+    transform: scale(0.8);
+    transform-origin: top center;
+  }
+}
