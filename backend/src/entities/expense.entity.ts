@@ -31,8 +31,8 @@ export class Expense {
   @Index()
   category!: string;
 
-  @Column({ type: "varchar", length: 255 })
-  title!: string;
+  @Column({ type: "varchar", length: 255, nullable: true, default: "Expense" })
+  title?: string;
 
   @Column({ type: "numeric", precision: 12, scale: 2, default: 0 })
   amount!: number;

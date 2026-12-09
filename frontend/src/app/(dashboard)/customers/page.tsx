@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Search,
   Plus,
@@ -80,11 +80,17 @@ export default function CustomersPage() {
     null
   );
 
+  const isFirstSearchRender = useRef(true);
+
   useEffect(() => {
     fetchData();
   }, [pagination.page, filters]);
 
   useEffect(() => {
+    if (isFirstSearchRender.current) {
+      isFirstSearchRender.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       fetchData();
     }, 500);

@@ -28,7 +28,7 @@ export class Order implements IOrder {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 100, unique: true })
+  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
   or_id!: string; // Secondary unique identifier
 
   @Index() // Index for customer filtering

@@ -30,7 +30,7 @@ export class Bill implements IBill {
   @Column({ nullable: true }) // Make nullable initially
   billNumber!: string;
 
-  @Column({ nullable: false })
+  @Column({ nullable: true })
   @Index()
   invoiceId!: string;
 

@@ -22,7 +22,7 @@ export class Challan implements IChallan {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 100, unique: true })
+  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
   ch_id!: string; // Sequential ID like CHAL-1, CHAL-2
 
   @Column({ type: "uuid", nullable: true })

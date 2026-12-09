@@ -19,9 +19,9 @@ export class Customer {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({type : "varchar", length: 100, unique: true})
+  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
   @Index({ unique: true })
-  cus_id: string; // Unique identifier for the customer
+  cus_id!: string; // Unique identifier for the customer
 
   @Column({ type: "varchar", length: 100, nullable: true }) // Changed to nullable: true temporarily
   name: string;
