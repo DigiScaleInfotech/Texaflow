@@ -20,7 +20,7 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://texaflowtextile.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://texaflowtextile.in";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
