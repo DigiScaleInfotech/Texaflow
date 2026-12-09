@@ -119,7 +119,7 @@ export default function ContactPage() {
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Email Support
                     </div>
-                    <div className="mt-0.5 text-[15px] font-bold text-slate-900">
+                    <div className="mt-0.5 text-[15px] font-bold text-slate-900 break-all">
                       texaflowtextile.in@gmail.com
                     </div>
                     <div className="mt-0.5 text-xs text-slate-500">

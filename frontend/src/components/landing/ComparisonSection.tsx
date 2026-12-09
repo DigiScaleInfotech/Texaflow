@@ -48,8 +48,8 @@ export default function ComparisonSection() {
           {/* ==================== RIGHT COLUMN: BEFORE VS WITH CARD ==================== */}
           <div className="lg:col-span-7">
             <div className="rounded-2xl border border-slate-200/85 bg-white shadow-[0_18px_45px_-18px_rgba(15,23,42,0.08)] overflow-hidden">
-              {/* Header Row */}
-              <div className="grid grid-cols-2 bg-[#f4f7fb] border-b border-slate-200/70">
+              {/* Header Row (Desktop/Tablet) */}
+              <div className="hidden sm:grid sm:grid-cols-2 bg-[#f4f7fb] border-b border-slate-200/70">
                 <div className="px-5 py-4 sm:px-6 text-[12.5px] sm:text-[13px] font-bold text-slate-700 border-r border-slate-200/60">
                   Before TexaFlow
                 </div>
@@ -58,19 +58,27 @@ export default function ComparisonSection() {
                 </div>
               </div>
 
-              {/* Comparison Rows */}
+              {/* Comparison Rows (Stacked on Mobile, Side-by-Side on sm+) */}
               <div className="divide-y divide-slate-100">
                 {COMPARISON_ROWS.map((row, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-2 hover:bg-slate-50/40 transition-colors"
+                    className="grid grid-cols-1 sm:grid-cols-2 hover:bg-slate-50/40 transition-colors"
                   >
-                    <div className="px-5 py-5 sm:px-6 text-[12.5px] sm:text-[13px] text-slate-500 leading-relaxed border-r border-slate-100 flex items-center">
+                    <div className="px-4 pt-4 pb-2 sm:px-6 sm:py-5 text-[12.5px] sm:text-[13px] text-slate-500 leading-relaxed sm:border-r border-slate-100 flex flex-col sm:flex-row sm:items-center gap-1">
+                      <span className="sm:hidden text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Before TexaFlow
+                      </span>
                       <span>{row.before}</span>
                     </div>
-                    <div className="px-5 py-5 sm:px-6 text-[12.5px] sm:text-[13px] font-semibold text-slate-800 leading-relaxed flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5 stroke-[2.2]" />
-                      <span>{row.withTexaflow}</span>
+                    <div className="px-4 pt-2 pb-4 sm:px-6 sm:py-5 text-[13px] font-semibold text-slate-800 leading-relaxed flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 bg-blue-50/25 sm:bg-transparent">
+                      <span className="sm:hidden text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                        With TexaFlow
+                      </span>
+                      <div className="flex items-start gap-2.5">
+                        <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5 stroke-[2.2]" />
+                        <span>{row.withTexaflow}</span>
+                      </div>
                     </div>
                   </div>
                 ))}

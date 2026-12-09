@@ -807,18 +807,18 @@ export default function Navbar() {
             Contact Us
           </Link>
 
-          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center gap-2.5">
+          <div className="pt-3 mt-2 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <Link
               href="/auth/login"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl"
+              className="flex-1 text-center px-4 py-2.5 text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50"
             >
               Sign In
             </Link>
             <Link
               href="/auth/vendor/register"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl"
+              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
             >
               <span>Get Started Free</span>
               <ArrowRight className="w-3.5 h-3.5" />

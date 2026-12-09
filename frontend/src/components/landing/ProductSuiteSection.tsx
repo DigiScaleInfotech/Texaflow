@@ -93,11 +93,11 @@ export default function ProductSuiteSection() {
         </div>
 
         {/* ================= 3 CARDS GRID ================= */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-8 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
           {products.map((p, idx) => (
             <div
               key={idx}
-              className="relative rounded-3xl p-7 sm:p-8 bg-white border border-slate-200/90 shadow-md shadow-slate-100 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
+              className="relative rounded-3xl p-6 sm:p-8 bg-white border border-slate-200/90 shadow-md shadow-slate-100 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
             >
               {/* Soft Subtle Top Gradient Tint */}
               <div 

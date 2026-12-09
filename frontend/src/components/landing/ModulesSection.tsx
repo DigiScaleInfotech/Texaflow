@@ -61,9 +61,9 @@ export default function ModulesSection() {
   return (
     <section
       id="features"
-      className="scroll-mt-16 py-16 sm:py-20 bg-[#f8fafc] border-t border-slate-200/70 font-jakarta"
+      className="scroll-mt-16 py-12 sm:py-20 bg-[#f8fafc] border-t border-slate-200/70 font-jakarta"
     >
-      <div className="max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12">
         {/* Centered Header (Unified SaaS Typography) */}
         <div className="text-center max-w-2xl mx-auto">
           <span className="inline-block text-[11px] font-bold tracking-[0.16em] text-blue-600 uppercase select-none">

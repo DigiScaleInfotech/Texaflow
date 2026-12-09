@@ -370,16 +370,16 @@ export default function PricingPage() {
     plans.length === 1
       ? "grid-cols-1 max-w-md mx-auto"
       : plans.length === 2
-      ? "grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto"
+      ? "grid-cols-1 sm:grid-cols-2 max-w-4xl mx-auto"
       : plans.length >= 4
-      ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-4"
-      : "grid-cols-1 md:grid-cols-3";
+      ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   const recommendedIndex =
     plans.length >= 3 ? Math.min(plans.length - 1, Math.floor(plans.length / 2)) : -1;
 
   return (
-    <div className="min-h-screen bg-[#f9fbfe] text-slate-900 antialiased font-jakarta">
+    <div className="min-h-screen overflow-x-hidden bg-[#f9fbfe] text-slate-900 antialiased font-jakarta">
       <Navbar />
 
       {/* ==================== TOP PLANS SECTION ==================== */}
@@ -652,8 +652,13 @@ export default function PricingPage() {
             const tableGridTemplate = `minmax(260px, 2.2fr) repeat(${comparePlans.length}, minmax(135px, 1fr))`;
 
             return (
-              <div className="rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_40px_-16px_rgba(15,23,42,0.08)] overflow-x-auto">
-                <div className="min-w-[920px]">
+              <div>
+                <div className="mb-2.5 flex items-center justify-end gap-1.5 text-[11px] font-semibold text-blue-600 lg:hidden">
+                  <span>Swipe table horizontally to compare all plans</span>
+                  <ArrowRight className="w-3 h-3" />
+                </div>
+                <div className="rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_40px_-16px_rgba(15,23,42,0.08)] overflow-x-auto">
+                  <div className="min-w-[780px] sm:min-w-[880px]">
                   {/* Column Header Row */}
                   <div
                     className="grid border-b border-slate-200/80"
@@ -756,6 +761,7 @@ export default function PricingPage() {
                     </div>
                   ))}
                 </div>
+              </div>
               </div>
             );
           })()}

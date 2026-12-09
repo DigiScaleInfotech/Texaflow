@@ -36,11 +36,11 @@ export default function WorkspacesSection() {
         </div>
 
         {/* 3 Workspace Showcase Cards */}
-        <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7 items-stretch">
+        <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
           {/* ==================== CARD 1: TEXAFLOW PEOPLE & CRM ==================== */}
           <div className="group rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.1)] hover:shadow-xl hover:border-blue-300/80 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
             {/* Clean Layered Preview (No Overlapping Text) */}
-            <div className="relative h-56 bg-gradient-to-br from-indigo-50/90 via-blue-50/50 to-slate-50 border-b border-slate-100 p-3.5 overflow-hidden select-none pointer-events-none flex flex-col justify-between gap-2.5">
+            <div className="relative min-h-[224px] sm:h-56 bg-gradient-to-br from-indigo-50/90 via-blue-50/50 to-slate-50 border-b border-slate-100 p-3.5 overflow-hidden select-none pointer-events-none flex flex-col justify-between gap-2.5">
               {/* Top Row: Two Side-by-Side Floating Cards */}
               <div className="grid grid-cols-12 gap-2.5 items-stretch">
                 {/* Top Left: Staff List */}
@@ -176,7 +176,7 @@ export default function WorkspacesSection() {
           {/* ==================== CARD 2: TEXAFLOW DISPATCH & STOCK ==================== */}
           <div className="group rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.1)] hover:shadow-xl hover:border-blue-300/80 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
             {/* App Window with Real Dark Sidebar + Order Table */}
-            <div className="relative h-56 bg-gradient-to-br from-sky-50/80 via-blue-50/35 to-slate-50 border-b border-slate-100 pt-3.5 px-3.5 overflow-hidden select-none pointer-events-none">
+            <div className="relative min-h-[224px] sm:h-56 bg-gradient-to-br from-sky-50/80 via-blue-50/35 to-slate-50 border-b border-slate-100 pt-3.5 px-3.5 overflow-hidden select-none pointer-events-none">
               <div className="w-full h-full rounded-t-xl bg-white border border-b-0 border-slate-200/90 shadow-md overflow-hidden flex">
                 {/* Mini TexaFlow Dark Sidebar Rail */}
                 <div className="w-8 bg-slate-900 py-2.5 flex flex-col items-center gap-2 shrink-0">
@@ -304,9 +304,9 @@ export default function WorkspacesSection() {
           </div>
 
           {/* ==================== CARD 3: TEXAFLOW FINANCE & BILLING ==================== */}
-          <div className="group rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.1)] hover:shadow-xl hover:border-blue-300/80 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
+          <div className="group md:col-span-2 lg:col-span-1 rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.1)] hover:shadow-xl hover:border-blue-300/80 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
             {/* Finance & Billing Grid Overview */}
-            <div className="relative h-56 bg-gradient-to-br from-emerald-50/55 via-slate-50 to-blue-50/70 border-b border-slate-100 pt-3.5 px-3.5 overflow-hidden select-none pointer-events-none">
+            <div className="relative min-h-[224px] sm:h-56 bg-gradient-to-br from-emerald-50/55 via-slate-50 to-blue-50/70 border-b border-slate-100 pt-3.5 px-3.5 overflow-hidden select-none pointer-events-none">
               <div className="absolute -bottom-8 -right-8 w-28 h-28 rounded-full border-[12px] border-blue-200/40 pointer-events-none" />
 
               <div className="w-full h-full rounded-t-xl bg-white border border-b-0 border-slate-200/90 shadow-md p-3 flex flex-col justify-between">
@@ -338,7 +338,7 @@ export default function WorkspacesSection() {
                 </div>
 
                 {/* 3x2 Finance Tiles */}
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {[
                     { label: "GST Invoices", sub: "1-Click Bill", icon: Receipt, color: "bg-amber-50 text-amber-600" },
                     { label: "Khata Ledger", sub: "Dr / Cr Dues", icon: BookOpen, color: "bg-emerald-50 text-emerald-600" },

@@ -225,24 +225,24 @@ export default function Footer() {
             </svg>
 
             {/* CENTERED CTA CONTENT (Compact Height, Clean Proportions) */}
-            <div className="relative z-10 px-6 py-8 sm:px-10 sm:py-10 lg:py-12 max-w-2xl mx-auto text-center">
+            <div className="relative z-10 px-4 py-7 sm:px-10 sm:py-10 lg:py-12 max-w-2xl mx-auto text-center">
               <span className="inline-block px-3.5 py-1 rounded-full bg-white text-[#1d5be0] text-[10.5px] font-extrabold tracking-[0.16em] uppercase shadow-xs select-none">
                 TEXAFLOW ERP
               </span>
 
-              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.15]">
+              <h2 className="mt-3 text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.18]">
                 Start using TexaFlow free today
               </h2>
 
-              <p className="mt-2.5 text-sm sm:text-[16px] text-blue-100/95 leading-relaxed max-w-lg mx-auto">
+              <p className="mt-2.5 text-[13.5px] sm:text-[16px] text-blue-100/95 leading-relaxed max-w-lg mx-auto">
                 Simplify challans, GST billing, party khata ledgers, and godown
                 stock across your business in one connected platform.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5">
+              <div className="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 sm:gap-3.5">
                 <Link
                   href="/auth/vendor/register"
-                  className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-white text-[#1d5be0] hover:bg-blue-50 text-sm font-bold shadow-md transition-all active:scale-[0.98]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-white text-[#1d5be0] hover:bg-blue-50 text-sm font-bold shadow-md transition-all active:scale-[0.98]"
                 >
                   Get Started
                 </Link>
@@ -251,7 +251,7 @@ export default function Footer() {
                   href="https://wa.me/919978987181?text=Hello%20TexaFlow,%20I%20would%20like%20to%20talk%20to%20sales"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-white/35 bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-all"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-white/35 bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-all"
                 >
                   Talk to sales
                 </a>
@@ -260,9 +260,9 @@ export default function Footer() {
           </div>
 
           {/* Floating Rounded White Footer Card Spanning Full Width */}
-          <div className="relative z-10 rounded-2xl sm:rounded-[24px] bg-white px-6 py-9 sm:px-10 sm:py-11 lg:px-14 shadow-lg">
+          <div className="relative z-10 rounded-2xl sm:rounded-[24px] bg-white px-5 py-8 sm:px-10 sm:py-11 lg:px-14 shadow-lg">
             <div className="w-full">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8">
                 {/* Brand Column */}
                 <div className="lg:col-span-4 text-left">
                   <Link href="/" className="inline-flex items-center gap-1.5 group">
@@ -279,7 +279,7 @@ export default function Footer() {
                     </span>
                   </Link>
 
-                  <p className="mt-3.5 text-[14px] font-medium text-slate-600 leading-relaxed max-w-sm">
+                  <p className="mt-3.5 text-[13.5px] sm:text-[14px] font-medium text-slate-600 leading-relaxed max-w-sm">
                     All-in-one cloud ERP built for textile traders, godowns, and
                     wholesalers. Manage real-time stock, custom-unit delivery
                     challans, 1-click GST billing, party khata ledgers, and
@@ -297,40 +297,42 @@ export default function Footer() {
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Mail className="w-4 h-4 text-slate-500 shrink-0" />
-                      <span>texaflowtextile.in@gmail.com</span>
+                      <span className="break-all">texaflowtextile.in@gmail.com</span>
                     </div>
                   </div>
                 </div>
 
-                {/* 4 Multi-Column Links Covering Full Width */}
-                {FOOTER_COLUMNS.map((col) => (
-                  <div key={col.title} className="lg:col-span-2 text-left">
-                    <h3 className="text-[13.5px] font-bold text-slate-900 tracking-tight mb-3.5">
-                      {col.title}
-                    </h3>
-                    <ul className="space-y-2.5">
-                      {col.links.map((item) => (
-                        <li key={item.label}>
-                          {item.href.startsWith("/#") ? (
-                            <a
-                              href={item.href}
-                              className="text-[13px] font-medium text-slate-700 hover:text-blue-600 transition-colors"
-                            >
-                              {item.label}
-                            </a>
-                          ) : (
-                            <Link
-                              href={item.href}
-                              className="text-[13px] font-medium text-slate-700 hover:text-blue-600 transition-colors"
-                            >
-                              {item.label}
-                            </Link>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {/* 4 Multi-Column Links (2x2 on Mobile, 4-col on Tablet/Desktop) */}
+                <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
+                  {FOOTER_COLUMNS.map((col) => (
+                    <div key={col.title} className="text-left">
+                      <h3 className="text-[13.5px] font-bold text-slate-900 tracking-tight mb-3.5">
+                        {col.title}
+                      </h3>
+                      <ul className="space-y-2.5">
+                        {col.links.map((item) => (
+                          <li key={item.label}>
+                            {item.href.startsWith("/#") ? (
+                              <a
+                                href={item.href}
+                                className="text-[13px] font-medium text-slate-700 hover:text-blue-600 transition-colors"
+                              >
+                                {item.label}
+                              </a>
+                            ) : (
+                              <Link
+                                href={item.href}
+                                className="text-[13px] font-medium text-slate-700 hover:text-blue-600 transition-colors"
+                              >
+                                {item.label}
+                              </Link>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Bottom Copyright & Legal Links Bar */}

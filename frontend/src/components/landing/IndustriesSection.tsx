@@ -61,9 +61,9 @@ export default function IndustriesSection() {
   return (
     <section
       id="industries"
-      className="scroll-mt-16 py-16 sm:py-20 bg-[#fafbfd] border-t border-slate-200/70 font-jakarta"
+      className="scroll-mt-16 py-12 sm:py-20 bg-[#fafbfd] border-t border-slate-200/70 font-jakarta"
     >
-      <div className="max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12">
         {/* Split Header Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end">
           <div className="lg:col-span-6 text-left">

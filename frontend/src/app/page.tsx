@@ -14,7 +14,7 @@ import Footer from "@/components/landing/Footer";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen overflow-x-hidden bg-white text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
       <Navbar />
       <main>
         <HeroSection />
