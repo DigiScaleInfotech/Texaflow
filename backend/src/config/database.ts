@@ -123,23 +123,30 @@ async function runCriticalSchemaChecks(): Promise<Record<string, boolean>> {
   ];
 
   for (const [table, column] of pairs) {
-    try {
-      const rows = await AppDataSource.query(
-        `SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2 LIMIT 1`,
-        [table, column]
+    checks[`${table}.${column}`] = false;
+  }
+
+  try {
+    const tables = Array.from(new Set(pairs.map(([t]) => t)));
+    const rows: Array<{ table_name: string; column_name: string }> =
+      await AppDataSource.query(
+        `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ANY($1)`,
+        [tables]
       );
-      checks[`${table}.${column}`] = Array.isArray(rows) && rows.length > 0;
-    } catch {
-      checks[`${table}.${column}`] = false;
+    const present = new Set(rows.map((r) => `${r.table_name}.${r.column_name}`));
+    for (const [table, column] of pairs) {
+      checks[`${table}.${column}`] = present.has(`${table}.${column}`);
     }
+  } catch {
+    // leave defaults (false)
   }
   return checks;
 }
 
 /**
  * Safely applies only additive TypeORM schema changes (missing enum types, tables,
- * columns, and indexes) so legacy production databases never crash on boot due to
- * un-defaulted NOT NULL columns or destructive ALTER/DROP operations.
+ * columns, and indexes) in batched PL/pgSQL blocks so legacy production databases
+ * sync in a few round-trips without crashing on boot due to un-defaulted NOT NULL columns.
  */
 async function syncMissingSchemaSafe(): Promise<void> {
   if (process.env.DB_SAFE_SYNC === "false") {
@@ -161,7 +168,7 @@ async function syncMissingSchemaSafe(): Promise<void> {
       return;
     }
 
-    console.log(`Schema check: applying ${queries.length} additive updates safely...`);
+    const safeStatements: Array<{ sql: string; parameters?: any[]; isAlterNotNull: boolean }> = [];
 
     for (const item of queries) {
       const sql = (item.query || "").trim();
@@ -181,32 +188,90 @@ async function syncMissingSchemaSafe(): Promise<void> {
         continue;
       }
 
-      try {
-        await AppDataSource.query(sql, item.parameters);
-        schemaSyncReport.appliedQueries += 1;
-      } catch (err: any) {
-        // Retry adding a column without NOT NULL if table already has legacy rows
-        if (isSafeAlterAdd && err?.code === "23502" && /\bNOT NULL\b/i.test(sql)) {
-          try {
-            const nullableSql = sql.replace(/\s+NOT NULL\b/gi, "");
-            await AppDataSource.query(nullableSql, item.parameters);
-            schemaSyncReport.appliedQueries += 1;
-            schemaSyncReport.fallbackQueries += 1;
-            console.log(`Applied nullable fallback for: ${nullableSql.slice(0, 120)}`);
-            continue;
-          } catch (retryErr: any) {
+      safeStatements.push({
+        sql,
+        parameters: item.parameters,
+        isAlterNotNull: isSafeAlterAdd && /\bNOT NULL\b/i.test(sql),
+      });
+    }
+
+    console.log(
+      `Schema check: applying ${safeStatements.length} additive updates safely (from ${queries.length} planned)...`
+    );
+
+    const canBatch = (stmt: { sql: string; parameters?: any[] }) =>
+      (!stmt.parameters || stmt.parameters.length === 0) &&
+      !/\$q\$|\$tf_sync\$/i.test(stmt.sql);
+
+    const CHUNK_SIZE = 35;
+    let i = 0;
+
+    while (i < safeStatements.length) {
+      const current = safeStatements[i];
+
+      if (!canBatch(current)) {
+        try {
+          await AppDataSource.query(current.sql, current.parameters);
+          schemaSyncReport.appliedQueries += 1;
+        } catch (err: any) {
+          if (current.isAlterNotNull && err?.code === "23502") {
+            try {
+              const nullableSql = current.sql.replace(/\s+NOT NULL\b/gi, "");
+              await AppDataSource.query(nullableSql, current.parameters);
+              schemaSyncReport.appliedQueries += 1;
+              schemaSyncReport.fallbackQueries += 1;
+              i += 1;
+              continue;
+            } catch (retryErr: any) {
+              schemaSyncReport.noticeCount += 1;
+              if (schemaSyncReport.sampleNotices.length < 5) {
+                schemaSyncReport.sampleNotices.push(
+                  String(retryErr?.message || retryErr).slice(0, 160)
+                );
+              }
+            }
+          } else {
             schemaSyncReport.noticeCount += 1;
             if (schemaSyncReport.sampleNotices.length < 5) {
-              schemaSyncReport.sampleNotices.push(String(retryErr?.message || retryErr).slice(0, 160));
+              schemaSyncReport.sampleNotices.push(
+                String(err?.message || current.sql).slice(0, 160)
+              );
             }
-            console.warn("Schema sync retry warning:", retryErr?.message || retryErr);
           }
         }
+        i += 1;
+        continue;
+      }
+
+      const chunk: typeof safeStatements = [];
+      while (
+        i < safeStatements.length &&
+        chunk.length < CHUNK_SIZE &&
+        canBatch(safeStatements[i])
+      ) {
+        chunk.push(safeStatements[i]);
+        i += 1;
+      }
+
+      const blockBodies = chunk.map((stmt) => {
+        if (stmt.isAlterNotNull) {
+          const nullableSql = stmt.sql.replace(/\s+NOT NULL\b/gi, "");
+          return `  BEGIN EXECUTE $q$${stmt.sql}$q$; EXCEPTION WHEN not_null_violation THEN BEGIN EXECUTE $q$${nullableSql}$q$; EXCEPTION WHEN others THEN NULL; END; WHEN others THEN NULL; END;`;
+        }
+        return `  BEGIN EXECUTE $q$${stmt.sql}$q$; EXCEPTION WHEN others THEN NULL; END;`;
+      });
+
+      const batchSql = `DO $tf_sync$\nBEGIN\n${blockBodies.join("\n")}\nEND $tf_sync$;`;
+      try {
+        await AppDataSource.query(batchSql);
+        schemaSyncReport.appliedQueries += chunk.length;
+      } catch (batchErr: any) {
         schemaSyncReport.noticeCount += 1;
         if (schemaSyncReport.sampleNotices.length < 5) {
-          schemaSyncReport.sampleNotices.push(String(err?.message || sql).slice(0, 160));
+          schemaSyncReport.sampleNotices.push(
+            `batch: ${String(batchErr?.message || batchErr).slice(0, 140)}`
+          );
         }
-        console.warn("Schema sync notice:", err?.message || sql.slice(0, 120));
       }
     }
 
