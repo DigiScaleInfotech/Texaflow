@@ -15,8 +15,11 @@ import { Product } from "../entities/product.entity";
 dotenv.config();
 
 // Configuration for the connection
+// Only force destructive TypeORM synchronize when DB_SYNCHRONIZE=force (in dev, runs automatically).
+// In production, connectDatabase() runs syncMissingSchemaSafe() to safely add missing tables/columns without failing on legacy rows.
 const shouldSynchronize =
-  process.env.DB_SYNCHRONIZE === "true" || process.env.NODE_ENV !== "production";
+  process.env.DB_SYNCHRONIZE === "force" ||
+  process.env.NODE_ENV !== "production";
 
 export const config = {
   type: "postgres" as const,
@@ -71,11 +74,77 @@ export const AppDataSource = new DataSource({
 // Initialize connection
 let initialized = false;
 
+/**
+ * Safely applies only additive TypeORM schema changes (missing enum types, tables,
+ * columns, and indexes) so legacy production databases never crash on boot due to
+ * un-defaulted NOT NULL columns or destructive ALTER/DROP operations.
+ */
+async function syncMissingSchemaSafe(): Promise<void> {
+  if (process.env.DB_SAFE_SYNC === "false") return;
+
+  try {
+    const schemaBuilder = AppDataSource.driver.createSchemaBuilder();
+    const sqlInMemory = await schemaBuilder.log();
+    const queries = sqlInMemory?.upQueries || [];
+
+    if (queries.length === 0) {
+      console.log("Schema check: all tables and columns are up to date");
+      return;
+    }
+
+    console.log(`Schema check: applying ${queries.length} additive updates safely...`);
+
+    for (const item of queries) {
+      const sql = (item.query || "").trim();
+      const upper = sql.toUpperCase();
+
+      const isSafeCreate =
+        upper.startsWith("CREATE TYPE ") ||
+        upper.startsWith("CREATE TABLE ") ||
+        upper.startsWith("CREATE INDEX ") ||
+        upper.startsWith("CREATE UNIQUE INDEX ");
+      const isSafeAlterAdd =
+        upper.startsWith("ALTER TABLE ") &&
+        upper.includes(" ADD ") &&
+        !upper.includes(" DROP ");
+
+      if (!isSafeCreate && !isSafeAlterAdd) {
+        continue;
+      }
+
+      try {
+        await AppDataSource.query(sql, item.parameters);
+      } catch (err: any) {
+        // Retry adding a column without NOT NULL if table already has legacy rows
+        if (isSafeAlterAdd && err?.code === "23502" && /\bNOT NULL\b/i.test(sql)) {
+          try {
+            const nullableSql = sql.replace(/\s+NOT NULL\b/gi, "");
+            await AppDataSource.query(nullableSql, item.parameters);
+            console.log(`Applied nullable fallback for: ${nullableSql.slice(0, 120)}`);
+            continue;
+          } catch (retryErr: any) {
+            console.warn("Schema sync retry warning:", retryErr?.message || retryErr);
+          }
+        }
+        console.warn("Schema sync notice:", err?.message || sql.slice(0, 120));
+      }
+    }
+
+    console.log("Safe additive schema sync completed");
+  } catch (err) {
+    console.warn("Safe schema sync skipped due to error:", err);
+  }
+}
+
 export async function connectDatabase() {
   if (!initialized) {
     await AppDataSource.initialize();
     initialized = true;
     console.log("Database connection established");
+
+    if (!shouldSynchronize) {
+      await syncMissingSchemaSafe();
+    }
   }
   return AppDataSource;
 }
