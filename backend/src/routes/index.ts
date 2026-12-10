@@ -9,7 +9,7 @@ import subscriptionRoutes from "./subscription.route";
 import notificationRoutes from "./notification.route";
 import userRoutes from "./user.route";
 import { protectedRoute, adminRoute, indexedRoute } from "../middleware";
-import { getRepository } from "../config/database";
+import { getRepository, getSchemaSyncReport } from "../config/database";
 import { Organization } from "../entities/organization.entity";
 import { User } from "../entities/user.entity";
 import orderRoutes from "./order.route";
@@ -54,7 +54,12 @@ export const setupRoutes = (app: Express) => {
   });
   
   app.get("/api/health", (req: Request, res: Response) => {
-    res.json({ status: "OK", timestamp: new Date() });
+    res.json({
+      status: "OK",
+      timestamp: new Date(),
+      version: "2026-12-10-schema-v2",
+      schema: getSchemaSyncReport(),
+    });
   });
 
   app.post("/api/contact", contactRateLimiter, async (req: Request, res: Response) => {

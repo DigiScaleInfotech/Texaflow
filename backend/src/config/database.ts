@@ -74,21 +74,90 @@ export const AppDataSource = new DataSource({
 // Initialize connection
 let initialized = false;
 
+export interface SchemaSyncReport {
+  buildVersion: string;
+  nodeEnv: string;
+  synchronize: boolean;
+  status: "pending" | "skipped_sync_enabled" | "skipped_disabled" | "up_to_date" | "applied" | "failed";
+  plannedQueries: number;
+  appliedQueries: number;
+  fallbackQueries: number;
+  noticeCount: number;
+  sampleNotices: string[];
+  error: string | null;
+  criticalChecks: Record<string, boolean>;
+}
+
+const BUILD_VERSION = "2026-12-10-schema-v2";
+
+let schemaSyncReport: SchemaSyncReport = {
+  buildVersion: BUILD_VERSION,
+  nodeEnv: process.env.NODE_ENV || "undefined",
+  synchronize: shouldSynchronize,
+  status: shouldSynchronize ? "skipped_sync_enabled" : "pending",
+  plannedQueries: 0,
+  appliedQueries: 0,
+  fallbackQueries: 0,
+  noticeCount: 0,
+  sampleNotices: [],
+  error: null,
+  criticalChecks: {},
+};
+
+export function getSchemaSyncReport(): SchemaSyncReport {
+  return schemaSyncReport;
+}
+
+async function runCriticalSchemaChecks(): Promise<Record<string, boolean>> {
+  const checks: Record<string, boolean> = {};
+  const pairs: Array<[string, string]> = [
+    ["challans", "id"],
+    ["challan_items", "id"],
+    ["categories", "id"],
+    ["expenses", "exp_id"],
+    ["expenses", "title"],
+    ["bill_items", "unit"],
+    ["customers", "cus_id"],
+    ["orders", "or_id"],
+    ["products", "categoryId"],
+  ];
+
+  for (const [table, column] of pairs) {
+    try {
+      const rows = await AppDataSource.query(
+        `SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2 LIMIT 1`,
+        [table, column]
+      );
+      checks[`${table}.${column}`] = Array.isArray(rows) && rows.length > 0;
+    } catch {
+      checks[`${table}.${column}`] = false;
+    }
+  }
+  return checks;
+}
+
 /**
  * Safely applies only additive TypeORM schema changes (missing enum types, tables,
  * columns, and indexes) so legacy production databases never crash on boot due to
  * un-defaulted NOT NULL columns or destructive ALTER/DROP operations.
  */
 async function syncMissingSchemaSafe(): Promise<void> {
-  if (process.env.DB_SAFE_SYNC === "false") return;
+  if (process.env.DB_SAFE_SYNC === "false") {
+    schemaSyncReport.status = "skipped_disabled";
+    schemaSyncReport.criticalChecks = await runCriticalSchemaChecks();
+    return;
+  }
 
   try {
     const schemaBuilder = AppDataSource.driver.createSchemaBuilder();
     const sqlInMemory = await schemaBuilder.log();
     const queries = sqlInMemory?.upQueries || [];
+    schemaSyncReport.plannedQueries = queries.length;
 
     if (queries.length === 0) {
       console.log("Schema check: all tables and columns are up to date");
+      schemaSyncReport.status = "up_to_date";
+      schemaSyncReport.criticalChecks = await runCriticalSchemaChecks();
       return;
     }
 
@@ -114,24 +183,40 @@ async function syncMissingSchemaSafe(): Promise<void> {
 
       try {
         await AppDataSource.query(sql, item.parameters);
+        schemaSyncReport.appliedQueries += 1;
       } catch (err: any) {
         // Retry adding a column without NOT NULL if table already has legacy rows
         if (isSafeAlterAdd && err?.code === "23502" && /\bNOT NULL\b/i.test(sql)) {
           try {
             const nullableSql = sql.replace(/\s+NOT NULL\b/gi, "");
             await AppDataSource.query(nullableSql, item.parameters);
+            schemaSyncReport.appliedQueries += 1;
+            schemaSyncReport.fallbackQueries += 1;
             console.log(`Applied nullable fallback for: ${nullableSql.slice(0, 120)}`);
             continue;
           } catch (retryErr: any) {
+            schemaSyncReport.noticeCount += 1;
+            if (schemaSyncReport.sampleNotices.length < 5) {
+              schemaSyncReport.sampleNotices.push(String(retryErr?.message || retryErr).slice(0, 160));
+            }
             console.warn("Schema sync retry warning:", retryErr?.message || retryErr);
           }
+        }
+        schemaSyncReport.noticeCount += 1;
+        if (schemaSyncReport.sampleNotices.length < 5) {
+          schemaSyncReport.sampleNotices.push(String(err?.message || sql).slice(0, 160));
         }
         console.warn("Schema sync notice:", err?.message || sql.slice(0, 120));
       }
     }
 
-    console.log("Safe additive schema sync completed");
-  } catch (err) {
+    schemaSyncReport.status = "applied";
+    schemaSyncReport.criticalChecks = await runCriticalSchemaChecks();
+    console.log("Safe additive schema sync completed", schemaSyncReport.criticalChecks);
+  } catch (err: any) {
+    schemaSyncReport.status = "failed";
+    schemaSyncReport.error = String(err?.message || err).slice(0, 300);
+    schemaSyncReport.criticalChecks = await runCriticalSchemaChecks();
     console.warn("Safe schema sync skipped due to error:", err);
   }
 }
@@ -144,6 +229,8 @@ export async function connectDatabase() {
 
     if (!shouldSynchronize) {
       await syncMissingSchemaSafe();
+    } else {
+      schemaSyncReport.criticalChecks = await runCriticalSchemaChecks();
     }
   }
   return AppDataSource;
