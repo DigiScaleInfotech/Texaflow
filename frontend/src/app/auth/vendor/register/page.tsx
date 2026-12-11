@@ -15,6 +15,11 @@ import {
   ChevronDown,
   Sparkles,
   Check,
+  User,
+  MailCheck,
+  Building2,
+  MapPin,
+  FileText,
 } from "lucide-react";
 import LocationDropdown from "@/components/ui/LocationDropdown";
 
@@ -713,141 +718,63 @@ export default function VendorRegisterPage() {
   };
 
   const renderStepIndicator = () => {
+    const steps = [
+      { id: 1, label: "Personal", shortLabel: "Personal", icon: User },
+      { id: 2, label: "Verify", shortLabel: "Verify", icon: MailCheck },
+      { id: 3, label: "Organization", shortLabel: "Firm", icon: Building2 },
+      { id: 4, label: "Address", shortLabel: "Address", icon: MapPin },
+      { id: 5, label: "Documents", shortLabel: "Docs", icon: FileText },
+    ];
+
+    const progressPercent = ((step - 1) / (steps.length - 1)) * 100;
+
     return (
-      <div className="mb-6">
-        <div className="flex justify-between relative">
-          {/* Progress Bar */}
-          <div className="absolute top-1/3 left-0 right-0 h-1 bg-gray-200 dark:bg-gray-700 -z-10"></div>
-          <div
-            className="absolute top-1/3 left-0 h-1 bg-blue-600 -z-10 transition-all duration-300"
-            style={{ width: `${((step - 1) / 4) * 100}%` }}
-          ></div>
-
-          {/* Step 1 */}
-          <div className="flex flex-col items-center gap-1">
+      <div className="mt-2 mb-2 px-1 sm:px-2">
+        <div className="relative grid grid-cols-5 items-start">
+          {/* Clean thin track centered strictly between Step 1 and Step 5 */}
+          <div className="pointer-events-none absolute top-[19px] left-[10%] right-[10%] h-[2px] bg-slate-200 dark:bg-slate-700 overflow-hidden">
             <div
-              className={`w-10 h-10 flex items-center justify-center rounded-full border-2 ${
-                step >= 1
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
-              }`}
-            >
-              {step > 1 ? (
-                <CheckCircle size={20} />
-              ) : (
-                <span className="text-sm font-medium">1</span>
-              )}
-            </div>
-            <span
-              className={`text-xs ${
-                step >= 1
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              Personal
-            </span>
+              className="h-full bg-blue-600 transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
 
-          {/* Step 2 - Email Verification (New) */}
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className={`w-10 h-10 flex items-center justify-center rounded-full border-2 ${
-                step >= 2
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
-              }`}
-            >
-              {step > 2 ? (
-                <CheckCircle size={20} />
-              ) : (
-                <span className="text-sm font-medium">2</span>
-              )}
-            </div>
-            <span
-              className={`text-xs ${
-                step >= 2
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              Verify
-            </span>
-          </div>
+          {steps.map((item) => {
+            const Icon = item.icon;
+            const isCompleted = step > item.id;
+            const isCurrent = step === item.id;
 
-          {/* Step 3 (Previously Step 2) */}
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className={`w-10 h-10 flex items-center justify-center rounded-full border-2 ${
-                step >= 3
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
-              }`}
-            >
-              {step > 3 ? (
-                <CheckCircle size={20} />
-              ) : (
-                <span className="text-sm font-medium">3</span>
-              )}
-            </div>
-            <span
-              className={`text-xs ${
-                step >= 3
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              Organization
-            </span>
-          </div>
+            return (
+              <div key={item.id} className="relative z-10 flex flex-col items-center">
+                <div
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors ${
+                    isCompleted
+                      ? "bg-blue-600 text-white border border-blue-600"
+                      : isCurrent
+                      ? "bg-blue-600 text-white border-2 border-blue-600"
+                      : "bg-white dark:bg-[#1e2636] text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600"
+                  }`}
+                >
+                  {isCompleted ? (
+                    <Check size={16} strokeWidth={2.5} />
+                  ) : (
+                    <Icon size={17} strokeWidth={2} />
+                  )}
+                </div>
 
-          {/* Step 4 (Previously Step 3) */}
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className={`w-10 h-10 flex items-center justify-center rounded-full border-2 ${
-                step >= 4
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
-              }`}
-            >
-              {step > 4 ? (
-                <CheckCircle size={20} />
-              ) : (
-                <span className="text-sm font-medium">4</span>
-              )}
-            </div>
-            <span
-              className={`text-xs ${
-                step >= 4
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              Address
-            </span>
-          </div>
-
-          {/* Step 5 - Documents (Previously Step 4) */}
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className={`w-10 h-10 flex items-center justify-center rounded-full border-2 ${
-                step >= 5
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
-              }`}
-            >
-              <span className="text-sm font-medium">5</span>
-            </div>
-            <span
-              className={`text-xs ${
-                step >= 5
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              Documents
-            </span>
-          </div>
+                <span
+                  className={`mt-1.5 text-[11px] sm:text-xs text-center ${
+                    isCompleted || isCurrent
+                      ? "font-semibold text-blue-600 dark:text-blue-400"
+                      : "font-medium text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  <span className="sm:hidden">{item.shortLabel}</span>
+                  <span className="hidden sm:inline">{item.label}</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
