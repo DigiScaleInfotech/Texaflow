@@ -1,6 +1,7 @@
 import type { Request } from "express";
 import { Response } from "express";
 import { getRepository } from "../config/database";
+import { generateNextScopedSequence } from "../utils/sequence";
 import { Customer } from "../entities/customer.entity";
 import { Organization } from "../entities/organization.entity";
 import { CustomerStatus } from "../interface/customer";
@@ -387,27 +388,14 @@ export class CustomerController {
       customerData.paymentTerms = customerData.paymentTerms || "Due on Receipt";
       customerData.status = customerData.status || CustomerStatus.NEW;
 
-      // Sequential short customer ID starting from 1: 1, 2, 3...
+      // Sequential short customer ID starting from CUST-1 per organization
       const customerRepository = getRepository(Customer);
-      const allCustomers = await customerRepository.find({
-        select: ["cus_id"],
+      const cus_id = await generateNextScopedSequence({
+        repository: customerRepository,
+        field: "cus_id",
+        prefix: "CUST-",
+        organizationId,
       });
-
-      let maxNum = 0;
-      allCustomers.forEach((c) => {
-        if (c.cus_id) {
-          const match = c.cus_id.match(/(\d+)$/);
-          if (match) {
-            const num = parseInt(match[1], 10);
-            if (!isNaN(num) && num > maxNum) {
-              maxNum = num;
-            }
-          }
-        }
-      });
-
-      const nextNum = maxNum + 1;
-      const cus_id = `CUST-${nextNum}`;
 
       // Create new customer
       const customer = customerRepository.create({

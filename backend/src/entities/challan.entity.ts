@@ -18,12 +18,14 @@ import { ChallanItem } from "./challan-item.entity";
 
 @Entity("challans")
 @Index(["status", "customerId"])
+@Index(["organizationId", "ch_id"], { unique: true })
 export class Challan implements IChallan {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
-  ch_id!: string; // Sequential ID like CHAL-1, CHAL-2
+  @Index()
+  @Column({ type: "varchar", length: 100, nullable: true })
+  ch_id!: string; // Sequential ID scoped per organization like CH-1, CH-2
 
   @Column({ type: "uuid", nullable: true })
   @Index()

@@ -24,12 +24,14 @@ import { Shipping } from "./shipping.entity";
 
 @Entity("orders")
 @Index(["status", "customerId"])
+@Index(["organizationId", "or_id"], { unique: true })
 export class Order implements IOrder {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
-  or_id!: string; // Secondary unique identifier
+  @Index()
+  @Column({ type: "varchar", length: 100, nullable: true })
+  or_id!: string; // Sequential identifier scoped per organization
 
   @Index() // Index for customer filtering
   @Column({ name: "customerId", nullable: false })

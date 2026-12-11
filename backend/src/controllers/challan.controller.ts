@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { getRepository } from "../config/database";
+import { generateNextScopedSequence } from "../utils/sequence";
 import { Challan } from "../entities/challan.entity";
 import { ChallanItem } from "../entities/challan-item.entity";
 import { Customer } from "../entities/customer.entity";
@@ -24,27 +25,16 @@ const isUUID = (str: string) =>
 
 export class ChallanController {
   /**
-   * Helper to generate sequential ch_id (CH-1, CH-2, etc.)
+   * Helper to generate sequential ch_id (CH-1, CH-2, etc.) scoped per organization
    */
   static async generateNextChallanId(organizationId: string): Promise<string> {
     const challanRepo = getRepository(Challan);
-    const lastChallans = await challanRepo
-      .createQueryBuilder("challan")
-      .select("challan.ch_id")
-      .where("challan.organizationId = :organizationId", { organizationId })
-      .getMany();
-
-    let maxNum = 0;
-    for (const c of lastChallans) {
-      if (c.ch_id) {
-        const match = c.ch_id.match(/CH(?:AL)?-(\d+)/i) || c.ch_id.match(/(\d+)$/);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
-      }
-    }
-    return `CH-${maxNum + 1}`;
+    return generateNextScopedSequence({
+      repository: challanRepo,
+      field: "ch_id",
+      prefix: "CH-",
+      organizationId,
+    });
   }
 
   /**

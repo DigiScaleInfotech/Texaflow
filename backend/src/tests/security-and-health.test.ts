@@ -9,6 +9,7 @@ import { isAdmin } from "../middleware/auth.middleware";
 import { createRateLimiter } from "../middleware/rate-limit.middleware";
 import { reportServerError } from "../utils/error-reporter";
 import { UserRole } from "../interface/user";
+import { computeNextSequentialId, generateNextScopedSequence } from "../utils/sequence";
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -203,4 +204,28 @@ test("reportServerError logs gracefully without webhook configured", async () =>
       process.env.ERROR_WEBHOOK_URL = originalUrl;
     }
   }
+});
+
+test("computeNextSequentialId and generateNextScopedSequence isolate sequences per organization", async () => {
+  assert.equal(computeNextSequentialId([], "CUST-"), "CUST-1");
+  assert.equal(computeNextSequentialId(["CUST-1", "CUST-2"], "CUST-"), "CUST-3");
+  assert.equal(computeNextSequentialId(["EXP-0001", "EXP-0004"], "EXP-", 4), "EXP-0005");
+
+  let capturedWhere: any = null;
+  const mockRepo: any = {
+    async find(opts: any) {
+      capturedWhere = opts.where;
+      return opts.where?.organizationId === "org-b" ? [] : [{ cus_id: "CUST-1" }, { cus_id: "CUST-2" }];
+    },
+  };
+
+  const orgBFirst = await generateNextScopedSequence({
+    repository: mockRepo,
+    field: "cus_id",
+    prefix: "CUST-",
+    organizationId: "org-b",
+  });
+
+  assert.deepEqual(capturedWhere, { organizationId: "org-b" });
+  assert.equal(orgBFirst, "CUST-1");
 });

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { getRepository } from "../config/database";
+import { generateNextScopedSequence } from "../utils/sequence";
 import { Order } from "../entities/order.entity";
 import { OrderItem } from "../entities/order-item.entity";
 import { Customer } from "../entities/customer.entity";
@@ -296,26 +297,13 @@ export class OrderController {
       const orderRepository = getRepository(Order);
       const orderItemRepository = getRepository(OrderItem);
 
-      // Generate sequential order ID: ORD-1, ORD-2, ORD-3...
-      const allOrders = await orderRepository.find({
-        select: ["or_id"],
+      // Generate sequential order ID per organization: ORD-1, ORD-2, ORD-3...
+      const order_id = await generateNextScopedSequence({
+        repository: orderRepository,
+        field: "or_id",
+        prefix: "ORD-",
+        organizationId,
       });
-
-      let maxNum = 0;
-      allOrders.forEach((o) => {
-        if (o.or_id) {
-          const match = o.or_id.match(/(\d+)$/);
-          if (match) {
-            const num = parseInt(match[1], 10);
-            if (!isNaN(num) && num > maxNum) {
-              maxNum = num;
-            }
-          }
-        }
-      });
-
-      const nextNum = maxNum + 1;
-      const order_id = `ORD-${nextNum}`;
 
       // Extract order properties without items to prevent automatic creation
       const {

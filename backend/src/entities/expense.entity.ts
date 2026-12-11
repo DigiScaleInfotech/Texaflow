@@ -19,13 +19,14 @@ export enum ExpenseCategory {
 }
 
 @Entity("expenses")
+@Index(["organizationId", "exp_id"], { unique: true })
 export class Expense {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 50, unique: true, nullable: true })
+  @Column({ type: "varchar", length: 50, nullable: true })
   @Index()
-  exp_id?: string; // EXP-0001, EXP-0002...
+  exp_id?: string; // EXP-0001, EXP-0002 scoped per organization
 
   @Column({ type: "varchar", length: 100, default: ExpenseCategory.OTHER })
   @Index()

@@ -15,13 +15,14 @@ import { Organization } from "./organization.entity";
 import { getMetadataArgsStorage } from "typeorm";
 
 @Entity("customers")
+@Index(["organizationId", "cus_id"], { unique: true })
 export class Customer {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({ type: "varchar", length: 100, unique: true, nullable: true })
-  @Index({ unique: true })
-  cus_id!: string; // Unique identifier for the customer
+  @Column({ type: "varchar", length: 100, nullable: true })
+  @Index()
+  cus_id!: string; // Sequential customer identifier scoped per organization
 
   @Column({ type: "varchar", length: 100, nullable: true }) // Changed to nullable: true temporarily
   name: string;
@@ -233,6 +234,7 @@ export class Customer {
   @Column({ type: "varchar", length: 20, default: "NEW" })
   status: string;
 
+  @Index()
   @Column({ type: "uuid", nullable: true })
   organizationId: string;
 

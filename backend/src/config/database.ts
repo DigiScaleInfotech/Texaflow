@@ -143,6 +143,59 @@ async function runCriticalSchemaChecks(): Promise<Record<string, boolean>> {
   return checks;
 }
 
+async function migrateLegacyGlobalCodeUniqueIndexes(): Promise<void> {
+  try {
+    await AppDataSource.query(`
+      DO $tf_mig$
+      DECLARE
+        rec RECORD;
+      BEGIN
+        FOR rec IN
+          SELECT c.conname, t.relname AS tbl
+          FROM pg_constraint c
+          JOIN pg_class t ON t.oid = c.conrelid
+          JOIN pg_namespace n ON n.oid = t.relnamespace
+          JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = c.conkey[1]
+          WHERE n.nspname = current_schema()
+            AND c.contype = 'u'
+            AND array_length(c.conkey, 1) = 1
+            AND (
+              (t.relname = 'customers' AND a.attname = 'cus_id') OR
+              (t.relname = 'orders' AND a.attname = 'or_id') OR
+              (t.relname = 'challans' AND a.attname = 'ch_id') OR
+              (t.relname = 'expenses' AND a.attname = 'exp_id')
+            )
+        LOOP
+          EXECUTE format('ALTER TABLE %I DROP CONSTRAINT IF EXISTS %I', rec.tbl, rec.conname);
+        END LOOP;
+
+        FOR rec IN
+          SELECT idx.relname AS idx_name
+          FROM pg_index i
+          JOIN pg_class idx ON idx.oid = i.indexrelid
+          JOIN pg_class tbl ON tbl.oid = i.indrelid
+          JOIN pg_namespace n ON n.oid = tbl.relnamespace
+          JOIN pg_attribute a ON a.attrelid = tbl.oid AND a.attnum = i.indkey[0]
+          WHERE n.nspname = current_schema()
+            AND i.indisunique = true
+            AND i.indisprimary = false
+            AND i.indnatts = 1
+            AND (
+              (tbl.relname = 'customers' AND a.attname = 'cus_id') OR
+              (tbl.relname = 'orders' AND a.attname = 'or_id') OR
+              (tbl.relname = 'challans' AND a.attname = 'ch_id') OR
+              (tbl.relname = 'expenses' AND a.attname = 'exp_id')
+            )
+        LOOP
+          EXECUTE format('DROP INDEX IF EXISTS %I', rec.idx_name);
+        END LOOP;
+      END $tf_mig$;
+    `);
+  } catch (err) {
+    console.warn("Legacy global unique index migration notice:", err);
+  }
+}
+
 /**
  * Safely applies only additive TypeORM schema changes (missing enum types, tables,
  * columns, and indexes) in batched PL/pgSQL blocks so legacy production databases
@@ -156,6 +209,7 @@ async function syncMissingSchemaSafe(): Promise<void> {
   }
 
   try {
+    await migrateLegacyGlobalCodeUniqueIndexes();
     const schemaBuilder = AppDataSource.driver.createSchemaBuilder();
     const sqlInMemory = await schemaBuilder.log();
     const queries = sqlInMemory?.upQueries || [];

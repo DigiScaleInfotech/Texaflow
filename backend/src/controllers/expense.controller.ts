@@ -1,29 +1,21 @@
 import { Request, Response } from "express";
 import { getRepository } from "../config/database";
+import { generateNextScopedSequence } from "../utils/sequence";
 import { Expense, ExpenseCategory } from "../entities/expense.entity";
 
 export class ExpenseController {
   /**
-   * Helper to generate next sequential expense ID (e.g. EXP-0001)
+   * Helper to generate next sequential expense ID per organization (e.g. EXP-0001)
    */
   private static async getNextExpenseId(organizationId: string): Promise<string> {
     const expenseRepo = getRepository(Expense);
-    const lastExpenses = await expenseRepo.find({
-      order: { createdAt: "DESC" },
-      take: 20,
+    return generateNextScopedSequence({
+      repository: expenseRepo,
+      field: "exp_id",
+      prefix: "EXP-",
+      organizationId,
+      padLength: 4,
     });
-
-    let maxNum = 0;
-    for (const exp of lastExpenses) {
-      if (exp.exp_id) {
-        const match = exp.exp_id.match(/EXP-(\d+)/i) || exp.exp_id.match(/(\d+)$/);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
-      }
-    }
-    return `EXP-${String(maxNum + 1).padStart(4, "0")}`;
   }
 
   /**
