@@ -4,6 +4,8 @@ import { Organization } from "../entities/organization.entity";
 import { OrganizationStatus } from "../interface/organization";
 import { User } from "../entities/user.entity";
 import { SubscriptionController } from "./subscription.controller";
+import { MailService } from "../services/mail.service";
+import { issueVendorPasswordSetupUrl } from "../utils/password-setup";
 import { Customer } from "../entities/customer.entity";
 import { Order } from "../entities/order.entity";
 import { Challan } from "../entities/challan.entity";
@@ -90,6 +92,7 @@ export class AdminController {
 
       const organization = await organizationRepository.findOne({
         where: { id },
+        relations: ["user"],
       });
 
       if (!organization) {
@@ -97,6 +100,7 @@ export class AdminController {
         return;
       }
 
+      const previousStatus = organization.status;
       organization.status = OrganizationStatus.APPROVED;
       if (notes) {
         organization.adminNotes = notes;
@@ -105,6 +109,24 @@ export class AdminController {
       await organizationRepository.save(organization);
 
       await SubscriptionController.ensureDefaultFreeSubscription(organization);
+
+      if (previousStatus !== OrganizationStatus.APPROVED && organization.user) {
+        try {
+          const setupPasswordUrl = await issueVendorPasswordSetupUrl(
+            organization.user
+          );
+          await MailService.sendApplicationStatusEmail(
+            organization.user,
+            "approved",
+            organization.name,
+            notes ||
+              "Your application has been approved. Please set your password below to activate portal access.",
+            { setupPasswordUrl }
+          );
+        } catch (emailErr) {
+          console.error("Failed to send approval email in AdminController:", emailErr);
+        }
+      }
 
       res.json({
         message: "Organization approved successfully",

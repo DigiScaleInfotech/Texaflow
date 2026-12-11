@@ -130,8 +130,8 @@ export class AuthController {
         return;
       }
 
-      // Perform validations
-      if (!email || !firstName || !lastName || !password) {
+      // Perform validations (password is optional during application; set securely after approval)
+      if (!email || !firstName || !lastName) {
         res.status(400).json({
           message: "Missing required fields",
           res: "Missing required fields",
@@ -189,6 +189,12 @@ export class AuthController {
         10
       );
 
+      const effectivePassword =
+        password && String(password).trim()
+          ? String(password)
+          : crypto.randomBytes(24).toString("hex");
+      const hashedInitialPassword = await bcrypt.hash(effectivePassword, 10);
+
       // Create a new organization
       const organization = getRepository(Organization).create({
         name: organizationDetails.name,
@@ -206,7 +212,7 @@ export class AuthController {
         status: OrganizationStatus.PENDING,
         // Add required username field
         username: organizationDetails.username || email.split("@")[0], // Use provided username or fallback to email prefix
-        password: await bcrypt.hash(password, 10), // Encrypt the password
+        password: hashedInitialPassword, // Encrypt the password
         email: organizationDetails.email || email, // Use provided organization email or user email
         phone: organizationDetails.phone || phone, // Use provided organization phone or user phone
       });
@@ -223,7 +229,7 @@ export class AuthController {
         email,
         phone,
         username: username || email.split("@")[0], // Use provided username or generate from email
-        password: await bcrypt.hash(password, 10),
+        password: hashedInitialPassword,
         role: UserRole.VENDOR,
         // Set organization role as OWNER
         organizationRole: OrganizationRole.OWNER,

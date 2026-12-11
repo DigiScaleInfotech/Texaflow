@@ -16,6 +16,7 @@ export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isSetupMode = searchParams?.get("mode") === "setup";
 
   useEffect(() => {
     // Get token and email from URL
@@ -65,7 +66,9 @@ export default function ResetPasswordPage() {
         await authAPI.resetPassword(token, email, password);
         setIsSubmitted(true);
         toast.success(
-          "Password reset successful! You can now log in with your new password."
+          isSetupMode
+            ? "Account activated! You can now log in with your new password."
+            : "Password reset successful! You can now log in with your new password."
         );
       }
     } catch (err: any) {
@@ -82,38 +85,50 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="glass-card p-8 rounded-xl shadow-lg bg-white dark:bg-[#212836] border border-gray-300 dark:border-gray-600">
-      <h2 className="text-2xl font-bold mb-6 text-center text-gray-800 dark:text-gray-100">
-        Reset Password
+      <h2 className="text-2xl font-bold mb-2 text-center text-gray-800 dark:text-gray-100">
+        {isSetupMode ? "Activate Your TexaFlow Account" : "Reset Password"}
       </h2>
+      {isSetupMode && (
+        <p className="text-xs text-center text-emerald-600 dark:text-emerald-400 font-medium mb-5">
+          Your vendor application is approved — set a strong password below to sign in.
+        </p>
+      )}
+      {!isSetupMode && <div className="mb-4" />}
 
       {!token || !email ? (
         <div className="text-center">
           <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-800/50 border border-yellow-300 dark:border-yellow-700 text-yellow-700 dark:text-yellow-300 rounded">
-            Invalid reset link. Please request a new password reset.
+            {isSetupMode
+              ? "This account setup link is invalid or expired. Request a new password setup link via Forgot Password."
+              : "Invalid reset link. Please request a new password reset."}
           </div>
           <Link
             href="/auth/forgot-password"
             className="text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300"
           >
-            Request Password Reset
+            {isSetupMode ? "Set Password via Email" : "Request Password Reset"}
           </Link>
         </div>
       ) : isSubmitted ? (
         <div className="text-center">
           <div className="mb-4 p-4 bg-green-100 dark:bg-green-800/50 border border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 rounded">
-            Your password has been reset successfully.
+            {isSetupMode
+              ? "Your password has been saved! Your account is now active and encrypted."
+              : "Your password has been reset successfully."}
           </div>
           <Link
             href="/auth/login"
-            className="text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300"
+            className="inline-block px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition-colors"
           >
-            Login with New Password
+            Log In to Vendor Portal
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <p className="mb-4 text-gray-700 dark:text-gray-300">
-            Create a new password for your account.
+          <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
+            {isSetupMode
+              ? "Choose a secure password (minimum 8 characters) to complete your vendor onboarding."
+              : "Create a new password for your account."}
           </p>
 
           {error && (
@@ -206,8 +221,10 @@ export default function ResetPasswordPage() {
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   ></path>
                 </svg>
-                Resetting Password...
+                {isSetupMode ? "Activating Account..." : "Resetting Password..."}
               </span>
+            ) : isSetupMode ? (
+              "Set Password & Activate Account"
             ) : (
               "Reset Password"
             )}

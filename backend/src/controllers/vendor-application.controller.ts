@@ -7,6 +7,7 @@ import { OrganizationStatus } from "../interface/organization";
 import { DocumentStatus } from "../interface/document";
 import { MailService } from "../services/mail.service";
 import { SubscriptionController } from "./subscription.controller";
+import { issueVendorPasswordSetupUrl } from "../utils/password-setup";
 
 // Define a custom request interface with the user property
 interface CustomRequest extends Request {
@@ -339,14 +340,16 @@ export class VendorApplicationController {
           const user = application.user;
 
           if (status === OrganizationStatus.APPROVED) {
+            const setupPasswordUrl = await issueVendorPasswordSetupUrl(user);
             await MailService.sendApplicationStatusEmail(
               user,
               "approved",
               application.name,
               notes ||
-                "Your application has been approved. You can now access the vendor portal."
+                "Your application has been approved. Please set your password below to activate portal access.",
+              { setupPasswordUrl }
             );
-            console.log(`Sent application approval email to ${user.email}`);
+            console.log(`Sent application approval + password setup email to ${user.email}`);
           } else if (status === OrganizationStatus.REJECTED) {
             await MailService.sendApplicationStatusEmail(
               user,

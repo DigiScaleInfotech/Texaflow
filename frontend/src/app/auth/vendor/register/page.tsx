@@ -6,7 +6,17 @@ import { useRouter } from "next/navigation";
 import { toast } from "../../../../utils/toast";
 import { authAPI } from "../../../../utils/api";
 import { motion } from "framer-motion";
-import { CheckCircle, XCircle, Upload, AlertCircle, Trash } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  Upload,
+  AlertCircle,
+  Trash,
+  ChevronDown,
+  Sparkles,
+  Check,
+  ShieldCheck,
+} from "lucide-react";
 import LocationDropdown from "@/components/ui/LocationDropdown";
 
 // Validation regex patterns
@@ -48,8 +58,6 @@ export default function VendorRegisterPage() {
     email: "",
     phone: "",
     username: "",
-    password: "",
-    confirmPassword: "",
     // Organization details
     organizationDetails: {
       name: "",
@@ -86,6 +94,18 @@ export default function VendorRegisterPage() {
     Array<{ id: string; name: string; price: number | string; billingCycle: string }>
   >([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
+  const [isPlanMenuOpen, setIsPlanMenuOpen] = useState(false);
+  const planMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (planMenuRef.current && !planMenuRef.current.contains(event.target as Node)) {
+        setIsPlanMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9000/api";
@@ -318,19 +338,6 @@ export default function VendorRegisterPage() {
 
     if (!VALIDATION_PATTERNS.phone.test(formData.phone)) {
       errors.push("Phone number should be 10 digits starting with 6-9");
-    }
-
-    if (
-      formData.password &&
-      !VALIDATION_PATTERNS.password.test(formData.password)
-    ) {
-      errors.push(
-        "Password must contain at least 8 characters, including uppercase, lowercase, number and special character"
-      );
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      errors.push("Passwords do not match");
     }
 
     if (
@@ -640,7 +647,6 @@ export default function VendorRegisterPage() {
       formDataToSend.append("email", formData.email);
       formDataToSend.append("phone", formData.phone);
       formDataToSend.append("username", formData.username || "");
-      formDataToSend.append("password", formData.password);
 
       // Add organization details and address as stringified JSON objects
       formDataToSend.append(
@@ -931,44 +937,6 @@ export default function VendorRegisterPage() {
                   required
                 />
               </label>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium mb-1"
-                >
-                  Password *{" "}
-                  <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    className="w-full p-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded"
-                    required
-                  />
-                </label>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="block text-sm font-medium mb-1"
-                >
-                  Confirm Password *{" "}
-                  <input
-                    type="text"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    className="w-full p-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded"
-                    required
-                  />
-                </label>
-              </div>
             </div>
 
             <div className="relative">
@@ -1765,39 +1733,112 @@ export default function VendorRegisterPage() {
       <div className="glass-card rounded-2xl shadow-xl bg-white dark:bg-[#212836] border border-gray-200 dark:border-gray-700/60 max-w-2xl mx-auto w-full flex flex-col max-h-[calc(100vh-2rem)] backdrop-blur-sm overflow-hidden">
         {/* Header */}
         <div className="shrink-0 pt-6 pb-4 px-6 sm:px-8 border-b border-gray-100 dark:border-gray-800/40">
-          <h2 className="text-2xl font-bold mb-2 text-center text-gray-800 dark:text-gray-100">
-            Vendor Registration
-          </h2>
+          <div className="flex flex-col items-center text-center mb-4">
+            <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-gray-900 dark:text-white">
+              Vendor Registration
+            </h2>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
+              <span>No password needed now — set your password securely after Admin approval</span>
+            </p>
 
-          {availablePlans.length > 0 && !isSubmitting && (
-            <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="text-gray-500 dark:text-gray-400 font-medium">
-                Selected Plan:
-              </span>
-              <select
-                value={selectedPlanId}
-                onChange={(e) => {
-                  setSelectedPlanId(e.target.value);
-                  localStorage.setItem("preferredSubscriptionPlanId", e.target.value);
-                }}
-                aria-label="Selected subscription plan"
-                className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {availablePlans.map((plan) => {
-                  const isFree =
-                    Number(plan.price) === 0 || plan.billingCycle === "free";
-                  return (
-                    <option key={plan.id} value={plan.id}>
-                      {plan.name} —{" "}
-                      {isFree
+            {availablePlans.length > 0 && !isSubmitting && (() => {
+              const currentPlan =
+                availablePlans.find((p) => p.id === selectedPlanId) || availablePlans[0];
+              const isCurrentFree =
+                Number(currentPlan.price) === 0 || currentPlan.billingCycle === "free";
+
+              return (
+                <div ref={planMenuRef} className="relative mt-3.5 inline-block text-left">
+                  <button
+                    type="button"
+                    onClick={() => setIsPlanMenuOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={isPlanMenuOpen}
+                    className="group inline-flex items-center gap-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 px-3.5 py-2 text-xs shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+                  >
+                    <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
+                      <Sparkles size={13} className="text-blue-500 dark:text-blue-400" />
+                      Plan:
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {currentPlan.name}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        isCurrentFree
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                          : "bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30"
+                      }`}
+                    >
+                      {isCurrentFree
                         ? "₹0 Free"
-                        : `₹${Number(plan.price).toLocaleString("en-IN")} (${plan.billingCycle})`}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
+                        : `₹${Number(currentPlan.price).toLocaleString("en-IN")}/${currentPlan.billingCycle}`}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={`text-slate-400 transition-transform duration-200 ${
+                        isPlanMenuOpen ? "rotate-180 text-blue-400" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {isPlanMenuOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Choose subscription plan"
+                      className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 rounded-xl bg-white dark:bg-[#1a2232] border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 z-50"
+                    >
+                      <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-700/70">
+                        Select Launch Plan
+                      </div>
+                      {availablePlans.map((plan) => {
+                        const isFree =
+                          Number(plan.price) === 0 || plan.billingCycle === "free";
+                        const isSelected = plan.id === currentPlan.id;
+                        return (
+                          <button
+                            key={plan.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setSelectedPlanId(plan.id);
+                              localStorage.setItem("preferredSubscriptionPlanId", plan.id);
+                              setIsPlanMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors ${
+                              isSelected
+                                ? "bg-blue-50/90 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200"
+                                : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{plan.name}</span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
+                                  isFree
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                {isFree
+                                  ? "₹0 Free"
+                                  : `₹${Number(plan.price).toLocaleString("en-IN")}`}
+                              </span>
+                            </div>
+                            {isSelected && (
+                              <Check size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
 
           {/* Step Indicator - Static (hide during submission confirmation) */}
           {!isSubmitting && renderStepIndicator()}

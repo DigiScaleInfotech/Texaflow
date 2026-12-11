@@ -544,7 +544,8 @@ export class MailService {
     user: User | VendorInfo,
     status: "approved" | "rejected" | "pending",
     organizationName: string,
-    message: string
+    message: string,
+    options?: { setupPasswordUrl?: string }
   ): Promise<boolean> {
     try {
       // Ensure we have the required user properties
@@ -553,85 +554,148 @@ export class MailService {
         return false;
       }
 
-      const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "https://www.texaflowtextile.in"
+      ).replace(/\/+$/, "");
+
+      const loginUrl = `${frontendUrl}/auth/login`;
+      const setupUrl = options?.setupPasswordUrl || "";
 
       // Customize the email based on status
       const subject =
         status === "approved"
-          ? "Your Vendor Application Has Been Approved"
+          ? `Welcome to TexaFlow — ${organizationName} Has Been Approved`
           : status === "rejected"
-          ? "Your Vendor Application Requires Attention"
-          : "Your Vendor Application Status";
+          ? "Your TexaFlow Vendor Application Requires Attention"
+          : "Your TexaFlow Vendor Application Status";
 
-      // Button text and color based on status
-      const buttonText =
-        status === "approved"
-          ? "Access Vendor Portal"
-          : "View Application Details";
+      const isApproved = status === "approved";
+      const primaryUrl = isApproved ? setupUrl || loginUrl : loginUrl;
+      const buttonText = isApproved
+        ? setupUrl
+          ? "Set Your Password & Access Portal"
+          : "Log In to Vendor Portal"
+        : "Check Application Status";
 
-      const buttonColor =
-        status === "approved"
-          ? "#10b981" // Green for approved
-          : status === "rejected"
-          ? "#ef4444" // Red for rejected
-          : "#3b82f6"; // Blue for other statuses
+      const buttonColor = isApproved
+        ? "#10b981"
+        : status === "rejected"
+        ? "#ef4444"
+        : "#2563eb";
 
-      const statusTitleText =
-        status === "approved"
-          ? "Application Approved"
-          : status === "rejected"
-          ? "Application Requires Updates"
-          : "Application Status Update";
+      const statusTitleText = isApproved
+        ? "Welcome to TexaFlow — Application Approved"
+        : status === "rejected"
+        ? "Application Requires Updates"
+        : "Application Status Update";
+
+      const loginIdDisplay = (user as User).username || user.email;
+
+      const html = isApproved
+        ? `
+          <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 620px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #1d4ed8, #2563eb); padding: 24px 28px; color: #ffffff;">
+              <p style="margin: 0 0 4px 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85;">TexaFlow Cloud ERP</p>
+              <h2 style="margin: 0; font-size: 22px; font-weight: 700;">${statusTitleText}</h2>
+            </div>
+
+            <div style="padding: 28px; color: #1e293b; font-size: 15px; line-height: 1.65;">
+              <p style="margin-top: 0;">Dear <strong>${user.firstName} ${user.lastName || ""}</strong>,</p>
+
+              <p>Congratulations! Your vendor registration for <strong>${organizationName}</strong> has been verified and <strong>approved</strong> by the TexaFlow Admin Team.</p>
+
+              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin: 22px 0;">
+                <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">Your Account Credentials</p>
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                  <tr>
+                    <td style="padding: 5px 0; color: #64748b; width: 145px;">Business / Firm:</td>
+                    <td style="padding: 5px 0; font-weight: 600; color: #0f172a;">${organizationName}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 5px 0; color: #64748b;">Login ID (Username):</td>
+                    <td style="padding: 5px 0; font-weight: 600; color: #0f172a;">${loginIdDisplay}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 5px 0; color: #64748b;">Registered Email:</td>
+                    <td style="padding: 5px 0; font-weight: 600; color: #0f172a;">${user.email}</td>
+                  </tr>
+                </table>
+              </div>
+
+              ${
+                setupUrl
+                  ? `
+              <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; border-radius: 6px; padding: 14px 18px; margin: 18px 0; font-size: 14px; color: #14532d;">
+                <strong>Next Step — Create Your Personal Password:</strong><br/>
+                To keep your account secure and ensure your password always stays strictly private and one-way encrypted in our database, we never generate or share plain passwords over email. Click the button below to set your own password and activate portal access (link valid for 72 hours).
+              </div>`
+                  : `
+              <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; border-radius: 6px; padding: 14px 18px; margin: 18px 0; font-size: 14px; color: #14532d;">
+                ${message.replace(/\n/g, "<br>")}
+              </div>`
+              }
+
+              ${
+                message && setupUrl
+                  ? `<p style="font-size: 14px; color: #475569;"><strong>Admin Note:</strong> ${message.replace(/\n/g, "<br>")}</p>`
+                  : ""
+              }
+
+              <div style="text-align: center; margin: 28px 0;">
+                <a href="${primaryUrl}" style="display: inline-block; background-color: ${buttonColor}; color: #ffffff; padding: 13px 26px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">
+                  ${buttonText}
+                </a>
+              </div>
+
+              <p style="font-size: 13px; color: #64748b; margin-bottom: 18px;">
+                Once your password is set, you can sign in anytime at <a href="${loginUrl}" style="color: #2563eb;">${loginUrl}</a> using your Email or Login ID, and you can also update your password anytime from <strong>Profile Settings</strong>.
+              </p>
+
+              <p style="margin-bottom: 6px;">Need help getting started? Contact our support team at <a href="mailto:texaflowtextile.in@gmail.com" style="color: #2563eb;">texaflowtextile.in@gmail.com</a>.</p>
+
+              <p style="margin-top: 20px; margin-bottom: 0;">Warm Regards,<br/><strong>TexaFlow Onboarding &amp; Support Team</strong></p>
+
+              <p style="color: #94a3b8; font-size: 12px; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+                This is an automated security notification from TexaFlow Cloud ERP. Please do not share your login credentials with anyone.
+              </p>
+            </div>
+          </div>
+        `
+        : `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #333;">${statusTitleText}</h2>
+            <p>Dear ${user.firstName} ${user.lastName || ""},</p>
+
+            <div style="background-color: #fef2f2; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ef4444;">
+              <p>Your vendor application for <strong>${organizationName}</strong> has been <strong>${status}</strong>.</p>
+              <p><strong>Message from Admin:</strong></p>
+              <p>${message.replace(/\n/g, "<br>")}</p>
+              ${
+                status === "rejected"
+                  ? `<p style="margin-top: 15px;"><strong>Next Steps:</strong></p><p>Please review the feedback above or contact our support team for assistance.</p>`
+                  : ""
+              }
+            </div>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${loginUrl}" style="background-color: ${buttonColor}; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                ${buttonText}
+              </a>
+            </div>
+
+            <p>If you have any questions or need assistance, please contact our support team at <a href="mailto:texaflowtextile.in@gmail.com">texaflowtextile.in@gmail.com</a>.</p>
+            <p>Best Regards,<br>TexaFlow Support Team</p>
+            <p style="color: #666; font-size: 12px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+              This is an automated message. Please do not reply to this email directly.
+            </p>
+          </div>
+        `;
 
       const mailOptions = {
         from: `"TexaFlow Support" <${process.env.SMTP_EMAIL}>`,
         to: user.email,
         subject,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #333;">${statusTitleText}</h2>
-            <p>Dear ${user.firstName} ${user.lastName || ""},</p>
-            
-            <div style="background-color: ${
-              status === "approved" ? "#f0fdf4" : "#fef2f2"
-            }; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid ${
-          status === "approved" ? "#10b981" : "#ef4444"
-        };">
-              <p>Your vendor application for <strong>${organizationName}</strong> has been <strong>${status}</strong>.</p>
-              
-              <p><strong>Message from Admin:</strong></p>
-              <p>${message.replace(/\n/g, "<br>")}</p>
-
-              ${
-                status === "rejected"
-                  ? `
-              <p style="margin-top: 15px;"><strong>Next Steps:</strong></p>
-              <p>Please login to your account to review the feedback and resubmit any required documentation.</p>
-              `
-                  : ""
-              }
-            </div>
-            
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${frontendUrl}/${
-          status === "approved"
-            ? "vendor/dashboard"
-            : "vendor/application-status"
-        }" 
-                style="background-color: ${buttonColor}; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
-                ${buttonText}
-              </a>
-            </div>
-            
-            <p>If you have any questions or need assistance, please contact our support team at <a href="mailto:texaflowtextile.in@gmail.com">texaflowtextile.in@gmail.com</a>.</p>
-            
-            <p>Best Regards,<br>TexaFlow Support Team</p>
-            
-            <p style="color: #666; font-size: 12px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
-              This is an automated message. Please do not reply to this email directly.
-            </p>
-          </div>
-        `,
+        html,
       };
 
       const info = await this.transporter.sendMail(mailOptions);
