@@ -13,7 +13,6 @@ import {
   AlertCircle,
   Trash,
   ChevronDown,
-  Sparkles,
   Check,
   User,
   MailCheck,
@@ -1671,36 +1670,28 @@ export default function VendorRegisterPage() {
                 Number(currentPlan.price) === 0 || currentPlan.billingCycle === "free";
 
               return (
-                <div ref={planMenuRef} className="relative mt-3.5 inline-block text-left">
+                <div ref={planMenuRef} className="relative mt-2.5 inline-block text-left">
                   <button
                     type="button"
                     onClick={() => setIsPlanMenuOpen((prev) => !prev)}
                     aria-haspopup="listbox"
                     aria-expanded={isPlanMenuOpen}
-                    className="group inline-flex items-center gap-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 px-3.5 py-2 text-xs shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+                    className="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs transition-colors focus:outline-none"
                   >
-                    <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
-                      <Sparkles size={13} className="text-blue-500 dark:text-blue-400" />
-                      Plan:
-                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">Plan:</span>
                     <span className="font-semibold text-slate-900 dark:text-white">
                       {currentPlan.name}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        isCurrentFree
-                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-                          : "bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30"
-                      }`}
-                    >
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="font-medium text-emerald-600 dark:text-emerald-400">
                       {isCurrentFree
                         ? "₹0 Free"
                         : `₹${Number(currentPlan.price).toLocaleString("en-IN")}/${currentPlan.billingCycle}`}
                     </span>
                     <ChevronDown
-                      size={14}
-                      className={`text-slate-400 transition-transform duration-200 ${
-                        isPlanMenuOpen ? "rotate-180 text-blue-400" : ""
+                      size={13}
+                      className={`text-slate-400 transition-transform duration-150 ${
+                        isPlanMenuOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
@@ -1709,11 +1700,8 @@ export default function VendorRegisterPage() {
                     <div
                       role="listbox"
                       aria-label="Choose subscription plan"
-                      className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 rounded-xl bg-white dark:bg-[#1a2232] border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 z-50"
+                      className="absolute left-1/2 -translate-x-1/2 mt-1.5 w-48 rounded-lg bg-white dark:bg-[#1a2232] border border-slate-200 dark:border-slate-700 shadow-md py-1 z-50"
                     >
-                      <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-700/70">
-                        Select Launch Plan
-                      </div>
                       {availablePlans.map((plan) => {
                         const isFree =
                           Number(plan.price) === 0 || plan.billingCycle === "free";
@@ -1729,29 +1717,27 @@ export default function VendorRegisterPage() {
                               localStorage.setItem("preferredSubscriptionPlanId", plan.id);
                               setIsPlanMenuOpen(false);
                             }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors ${
+                            className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-xs transition-colors ${
                               isSelected
-                                ? "bg-blue-50/90 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200"
+                                ? "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300"
                                 : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70"
                             }`}
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold">{plan.name}</span>
-                              <span
-                                className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
-                                  isFree
-                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                                }`}
-                              >
-                                {isFree
-                                  ? "₹0 Free"
-                                  : `₹${Number(plan.price).toLocaleString("en-IN")}`}
-                              </span>
-                            </div>
-                            {isSelected && (
-                              <Check size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                            )}
+                            <span className="flex items-center gap-1.5 font-medium truncate">
+                              {isSelected && <Check size={12} className="shrink-0" />}
+                              <span>{plan.name}</span>
+                            </span>
+                            <span
+                              className={`shrink-0 font-semibold ${
+                                isFree
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-slate-600 dark:text-slate-300"
+                              }`}
+                            >
+                              {isFree
+                                ? "₹0 Free"
+                                : `₹${Number(plan.price).toLocaleString("en-IN")}`}
+                            </span>
                           </button>
                         );
                       })}
