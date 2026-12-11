@@ -65,44 +65,22 @@ export default function VendorsPage() {
     null
   );
 
+  const buildFetchParams = () => {
+    const params: Record<string, any> = {
+      page: pagination.page,
+      limit: pagination.limit,
+    };
+    if (searchQuery) params.search = searchQuery;
+    if (filters.status.length > 0) params.status = filters.status.join(",");
+    if (filters.location.length > 0) params.locations = filters.location.join(",");
+    if (filters.joinDateRange.start) params.startDate = filters.joinDateRange.start;
+    if (filters.joinDateRange.end) params.endDate = filters.joinDateRange.end;
+    return params;
+  };
+
   // Fetch vendors from Redux store
   useEffect(() => {
-    const fetchData = () => {
-      // Build query parameters
-      const params: Record<string, any> = {
-        page: pagination.page,
-        limit: pagination.limit,
-      };
-
-      // Add search if present
-      if (searchQuery) {
-        params.search = searchQuery;
-      }
-
-      // Add status filter if present
-      if (filters.status.length > 0) {
-        params.status = filters.status.join(",");
-      }
-
-      // Add location filter if present
-      if (filters.location.length > 0) {
-        params.locations = filters.location.join(",");
-      }
-
-      // Add date range if present
-      if (filters.joinDateRange.start) {
-        params.startDate = filters.joinDateRange.start;
-      }
-
-      if (filters.joinDateRange.end) {
-        params.endDate = filters.joinDateRange.end;
-      }
-
-      // Dispatch the Redux action to fetch vendors
-      dispatch(fetchVendors(params));
-    };
-
-    fetchData();
+    dispatch(fetchVendors(buildFetchParams()));
   }, [dispatch, searchQuery, filters, pagination.page, pagination.limit]);
 
   // Apply filters
@@ -128,6 +106,8 @@ export default function VendorsPage() {
     try {
       await dispatch(deleteVendor(id)).unwrap();
       setDeleteConfirmation(null);
+      dispatch(fetchVendors(buildFetchParams()));
+      toast.success("Vendor deleted permanently");
     } catch (error) {
       toast.error("Failed to delete vendor");
     }

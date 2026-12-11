@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { getRepository } from "../config/database";
+import { AppDataSource, getRepository } from "../config/database";
 import { User } from "../entities/user.entity";
 import { Organization } from "../entities/organization.entity";
 import { Document } from "../entities/document.entity";
@@ -85,6 +85,13 @@ export class VendorController {
         .where("COALESCE(organization.email, '') != :adminEmail", {
           adminEmail: "admin@textiles.com",
         })
+        .andWhere(
+          "(organization.isActive = :activeVendor OR organization.status = :blockedVendorStatus)",
+          {
+            activeVendor: true,
+            blockedVendorStatus: OrganizationStatus.BLOCKED,
+          }
+        )
         .orderBy("organization.createdAt", "DESC");
 
       // Handle status filter(s) — show all statuses by default so pending/approved/rejected/blocked all appear accurately
@@ -200,7 +207,7 @@ export class VendorController {
         };
       });
 
-      // Compute status counts across all vendors (excluding admin org)
+      // Compute status counts across active/blocked vendors (excluding admin org and legacy soft-deleted rows)
       const rawCounts = await organizationRepository
         .createQueryBuilder("org")
         .select("org.status", "status")
@@ -208,6 +215,13 @@ export class VendorController {
         .where("COALESCE(org.email, '') != :adminEmail", {
           adminEmail: "admin@textiles.com",
         })
+        .andWhere(
+          "(org.isActive = :activeVendor OR org.status = :blockedVendorStatus)",
+          {
+            activeVendor: true,
+            blockedVendorStatus: OrganizationStatus.BLOCKED,
+          }
+        )
         .groupBy("org.status")
         .getRawMany();
 
@@ -415,7 +429,7 @@ export class VendorController {
   }
 
   /**
-   * Delete vendor
+   * Delete vendor permanently (cascades tenant records and linked non-admin user)
    */
   static async deleteVendor(req: Request, res: Response): Promise<void> {
     try {
@@ -424,6 +438,7 @@ export class VendorController {
 
       const organization = await organizationRepository.findOne({
         where: { id },
+        relations: ["user"],
       });
 
       if (!organization) {
@@ -431,13 +446,84 @@ export class VendorController {
         return;
       }
 
-      // Soft delete by setting isActive to false
-      organization.isActive = false;
-      await organizationRepository.save(organization);
+      if (organization.email === "admin@textiles.com") {
+        res.status(400).json({ message: "Cannot delete administrator organization" });
+        return;
+      }
+
+      const linkedUserId =
+        organization.user &&
+        organization.user.role !== UserRole.ADMIN &&
+        organization.user.role !== UserRole.SUPER_ADMIN
+          ? organization.user.id
+          : null;
+
+      await AppDataSource.transaction(async (manager) => {
+        await manager.query(
+          `DELETE FROM bill_items WHERE "billId" IN (SELECT id FROM bills WHERE "organizationId" = $1)`,
+          [id]
+        );
+        await manager.query(
+          `DELETE FROM challan_items WHERE "challanId" IN (SELECT id FROM challans WHERE "organizationId" = $1)`,
+          [id]
+        );
+        await manager.query(
+          `DELETE FROM order_items WHERE "orderId" IN (SELECT id FROM orders WHERE "organizationId" = $1)`,
+          [id]
+        );
+        await manager.query(
+          `DELETE FROM payments WHERE "organizationId" = $1 OR "billId" IN (SELECT id FROM bills WHERE "organizationId" = $1)`,
+          [id]
+        );
+        await manager.query(
+          `DELETE FROM shippings WHERE "organizationId" = $1 OR "orderId" IN (SELECT id FROM orders WHERE "organizationId" = $1)`,
+          [id]
+        );
+        await manager.query(`DELETE FROM challans WHERE "organizationId" = $1`, [id]);
+        await manager.query(`DELETE FROM orders WHERE "organizationId" = $1`, [id]);
+        await manager.query(`DELETE FROM bills WHERE "organizationId" = $1`, [id]);
+        await manager.query(`DELETE FROM stock_transactions WHERE "organization_id" = $1`, [id]);
+
+        const orgTables = [
+          "expenses",
+          "products",
+          "categories",
+          "customers",
+          "attendance",
+          "salary_payments",
+          "employees",
+          "invoice_settings",
+          "organization_settings",
+          "organization_subscriptions",
+          "documents",
+          "vendor_messages",
+          "media",
+          "addresses",
+        ];
+
+        for (const tbl of orgTables) {
+          await manager.query(`DELETE FROM "${tbl}" WHERE "organizationId" = $1`, [id]);
+        }
+
+        await manager.query(`UPDATE organizations SET "userId" = NULL WHERE id = $1`, [id]);
+
+        if (linkedUserId) {
+          await manager.query(`DELETE FROM documents WHERE "userId" = $1`, [linkedUserId]);
+          await manager.query(`DELETE FROM addresses WHERE "userId" = $1`, [linkedUserId]);
+          await manager.query(`DELETE FROM sessions WHERE "userId" = $1`, [linkedUserId]);
+          await manager.query(`DELETE FROM notifications WHERE "userId" = $1`, [linkedUserId]);
+          await manager.query(
+            `DELETE FROM users WHERE id = $1 AND role NOT IN ('admin', 'super_admin')`,
+            [linkedUserId]
+          );
+        }
+
+        await manager.query(`DELETE FROM organizations WHERE id = $1`, [id]);
+      });
 
       res.json({
         success: true,
-        message: "Vendor deleted successfully",
+        message: "Vendor deleted permanently",
       });
     } catch (error) {
       console.error("Error deleting vendor:", error);

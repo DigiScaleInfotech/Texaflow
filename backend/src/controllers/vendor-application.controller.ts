@@ -53,10 +53,18 @@ export class VendorApplicationController {
         )
         .leftJoinAndSelect("organization.documents", "documents"); // Include documents relation
 
-      // Exclude applications with email admin@textiles.com
-      queryBuilder = queryBuilder.where("organization.email != :adminEmail", {
-        adminEmail: "admin@textiles.com",
-      });
+      // Exclude admin org and legacy soft-deleted vendors
+      queryBuilder = queryBuilder
+        .where("COALESCE(organization.email, '') != :adminEmail", {
+          adminEmail: "admin@textiles.com",
+        })
+        .andWhere(
+          "(organization.isActive = :activeVendor OR organization.status = :blockedVendorStatus)",
+          {
+            activeVendor: true,
+            blockedVendorStatus: OrganizationStatus.BLOCKED,
+          }
+        );
 
       // Filter by status - fix the syntax errors in the query
       if (!status || status === "all") {
