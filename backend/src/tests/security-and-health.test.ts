@@ -10,6 +10,7 @@ import { createRateLimiter } from "../middleware/rate-limit.middleware";
 import { reportServerError } from "../utils/error-reporter";
 import { UserRole } from "../interface/user";
 import { computeNextSequentialId, generateNextScopedSequence } from "../utils/sequence";
+import { AuthController, generateNumericOtp } from "../controllers/auth.controller";
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -228,4 +229,24 @@ test("computeNextSequentialId and generateNextScopedSequence isolate sequences p
 
   assert.deepEqual(capturedWhere, { organizationId: "org-b" });
   assert.equal(orgBFirst, "CUST-1");
+});
+
+test("generateNumericOtp returns strictly 6 numeric digits without letters", () => {
+  for (let i = 0; i < 50; i++) {
+    const code = generateNumericOtp(6);
+    assert.match(code, /^\d{6}$/, `Expected 6 digits only, got ${code}`);
+  }
+});
+
+test("checkEmailExists does not send duplicate verification email", async () => {
+  const src = await import("node:fs/promises").then((fs) =>
+    fs.readFile(require.resolve("../controllers/auth.controller"), "utf8")
+  );
+  assert.ok(typeof AuthController.checkEmailExists === "function");
+  const checkSection = src.slice(src.indexOf("checkEmailExists"), src.indexOf("sendvarificationEmail"));
+  assert.equal(
+    checkSection.includes("sendEmailVerification"),
+    false,
+    "checkEmailExists must not call sendEmailVerification"
+  );
 });

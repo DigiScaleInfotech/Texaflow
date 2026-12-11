@@ -39,6 +39,7 @@ export default function VendorRegisterPage() {
   const [isEmailVerified, setIsEmailVerified] = useState(false);
   const [verificationError, setVerificationError] = useState("");
   const [resendTimer, setResendTimer] = useState(0);
+  const sendingOtpRef = useRef(false);
 
   const [formData, setFormData] = useState({
     // Personal information
@@ -416,7 +417,7 @@ export default function VendorRegisterPage() {
 
   // Replace function to send verification code
   const handleSendVerificationCode = async () => {
-    if (resendTimer > 0) return;
+    if (sendingOtpRef.current || isVerifying || resendTimer > 0) return;
 
     // Validate email first
     if (!VALIDATION_PATTERNS.email.test(formData.email)) {
@@ -424,6 +425,7 @@ export default function VendorRegisterPage() {
       return;
     }
 
+    sendingOtpRef.current = true;
     setIsCodeSent(false);
     setIsVerifying(true);
     setVerificationError("");
@@ -454,6 +456,7 @@ export default function VendorRegisterPage() {
       const errorMessage = error.message || "Failed to send verification code";
       toast.error(errorMessage);
     } finally {
+      sendingOtpRef.current = false;
       setIsVerifying(false);
     }
   };
@@ -532,11 +535,7 @@ export default function VendorRegisterPage() {
             setStepLoading(false);
             return;
           }
-          toast.success(
-            "Email is available, we sent a validation code to your email"
-          );
-
-          // Send verification code automatically when moving to step 2
+          // Send a single 6-digit verification code when moving to step 2
           await handleSendVerificationCode();
         } catch (error) {
           console.error("Error checking email:", error);
@@ -1111,7 +1110,7 @@ export default function VendorRegisterPage() {
                   <input
                     type="text"
                     id="verificationCode"
-                    placeholder="Enter 6-character code"
+                    placeholder="Enter 6-digit code"
                     className={`w-full p-2 bg-gray-100 dark:bg-gray-700 border rounded ${
                       verificationError
                         ? "border-red-500 dark:border-red-500"
@@ -1121,15 +1120,15 @@ export default function VendorRegisterPage() {
                     }`}
                     value={verificationCode}
                     onChange={(e) => {
-                      // Only allow alphanumeric characters and convert to lowercase
-                      const value = e.target.value;
-                      const alphanumericValue = value
-                        .replace(/[^a-zA-Z0-9]/g, "")
-                        .toLowerCase();
-                      if (alphanumericValue.length <= 6)
-                        setVerificationCode(alphanumericValue);
+                      // Only allow numerical digits (0-9)
+                      const numericValue = e.target.value.replace(/\D/g, "");
+                      if (numericValue.length <= 6) {
+                        setVerificationCode(numericValue);
+                      }
                     }}
-                    inputMode="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="one-time-code"
                     maxLength={6}
                     disabled={isEmailVerified || isVerifying}
                   />

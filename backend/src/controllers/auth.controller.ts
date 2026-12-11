@@ -75,6 +75,12 @@ const emailVerificationStore = new Map<
   { code: string; expiresAt: number }
 >();
 
+export function generateNumericOtp(digits = 6): string {
+  const min = Math.pow(10, digits - 1);
+  const max = Math.pow(10, digits);
+  return crypto.randomInt(min, max).toString();
+}
+
 export class AuthController {
   /**
    * Register a new vendor
@@ -891,13 +897,12 @@ export class AuthController {
         return;
       }
 
-      // Generate a new verification token
-      user.verificationToken = crypto.randomBytes(16).toString("hex");
+      // Generate a 6-digit numerical verification code
+      user.verificationToken = generateNumericOtp(6);
       user.verificationTokenExpiresAt = new Date(
         Date.now() + 24 * 60 * 60 * 1000
       ); // Valid for 1 day
 
-      console.log("New verification token generated:", user.verificationToken);
       await userRepository.save(user);
 
       // Send verification email
@@ -1163,28 +1168,7 @@ export class AuthController {
           exists: true,
         });
       } else {
-        // Send verification email for new email
-        try {
-          // Generate verification token
-          const verificationToken = crypto.randomBytes(16).toString("hex");
-
-          // Create a temporary user record or store verification info
-          // This is for email verification before actual registration
-          await MailService.sendEmailVerification(email, verificationToken);
-
-          emailVerificationStore.set(email.toLowerCase(), {
-            code: verificationToken.slice(-6),
-            expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
-          });
-
-          console.log("Verification email sent for email check:", email , verificationToken.slice(-6));
-        } catch (emailError) {
-          console.error( 
-            "Could not send verification email during email check:",
-            emailError
-          );
-          // Don't fail the check if email sending fails
-        }
+        // Availability check only — verification OTP is sent once via /auth/send-verification
         res.json({
           message: "Email is available",
           exists: false,
@@ -1211,25 +1195,19 @@ export class AuthController {
         return;
       }
 
-      // Generate a verification token
-      const verificationToken = crypto.randomBytes(16).toString("hex");
+      // Generate a 6-digit numerical OTP (0-9 only)
+      const verificationCode = generateNumericOtp(6);
 
-      // Send verification email
-      await MailService.sendEmailVerification(
-        email,
-        verificationToken.slice(-6)
-      );
-
-      console.log("saving verification token for email:", email , verificationToken.slice(-6));
+      // Send a single verification email
+      await MailService.sendEmailVerification(email, verificationCode);
 
       emailVerificationStore.set(email.toLowerCase(), {
-        code: verificationToken.slice(-6),
+        code: verificationCode,
         expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
       });
 
       res.status(200).json({
         message: "Verification email sent successfully",
-        token: verificationToken, // For testing purposes, you can return the token
       });
     } catch (error) {
       console.error("Error sending verification email:", error);
