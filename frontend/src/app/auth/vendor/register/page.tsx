@@ -15,7 +15,6 @@ import {
   ChevronDown,
   Sparkles,
   Check,
-  ShieldCheck,
 } from "lucide-react";
 import LocationDropdown from "@/components/ui/LocationDropdown";
 
@@ -1737,10 +1736,6 @@ export default function VendorRegisterPage() {
             <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-gray-900 dark:text-white">
               Vendor Registration
             </h2>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
-              <span>No password needed now — set your password securely after Admin approval</span>
-            </p>
 
             {availablePlans.length > 0 && !isSubmitting && (() => {
               const currentPlan =
