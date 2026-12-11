@@ -12,6 +12,7 @@ import { initializeScheduler } from "./scheduler";
 import { LocationController } from "./controllers/location.controller";
 import { initializeWorkers } from "./workers";
 import { WebSocketNotificationService } from "./services/websocket-notification.service";
+import { reportServerError } from "./utils/error-reporter";
 
 dotenv.config();
 const app = express();
@@ -23,6 +24,10 @@ app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   next();
 });
 
@@ -135,9 +140,17 @@ async function startServer() {
       console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Failed to start server:", error);
+    await reportServerError("start_server_fatal", error);
     process.exit(1);
   }
 }
+
+process.on("unhandledRejection", (reason) => {
+  void reportServerError("unhandled_rejection", reason);
+});
+
+process.on("uncaughtException", (error) => {
+  void reportServerError("uncaught_exception", error);
+});
 
 startServer();

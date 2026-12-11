@@ -11,6 +11,16 @@ interface CustomRequest extends Request {
   user?: any;
 }
 
+function sanitizeOrganization(org: any) {
+  if (!org) return org;
+  const { password, user, ...rest } = org;
+  if (user && typeof user === "object") {
+    const { password: userPassword, ...safeUser } = user;
+    return { ...rest, user: safeUser };
+  }
+  return rest;
+}
+
 export class OrganizationController {
   /**
    * Get all organizations with pagination
@@ -34,7 +44,7 @@ export class OrganizationController {
       });
 
       res.json({
-        data: organizations,
+        data: organizations.map(sanitizeOrganization),
         meta: {
           total,
           page,
@@ -63,7 +73,12 @@ export class OrganizationController {
         return OrganizationController.getOrganizationSettings(req, res);
       }
 
-      console.log("Getting organization with ID:", id);
+      const role = req.user?.role;
+      const userOrgId = req.user?.organization?.id;
+      if (role !== "admin" && role !== "super_admin" && userOrgId !== id) {
+        res.status(403).json({ message: "Forbidden: Access denied to this organization" });
+        return;
+      }
 
       const organizationRepository = getRepository(Organization);
       const organization = await organizationRepository.findOne({
@@ -76,7 +91,7 @@ export class OrganizationController {
         return;
       }
 
-      res.json(organization);
+      res.json(sanitizeOrganization(organization));
     } catch (error) {
       console.error("Error fetching organization:", error);
       res.status(500).json({ message: "Error fetching organization" });
@@ -312,18 +327,19 @@ export class OrganizationController {
 
       const organizationRepository = getRepository(Organization);
 
+      const searchTerm = String(query || "").trim();
       const [organizations, total] = await organizationRepository
         .createQueryBuilder("org")
         .where(
-          "org.name LIKE :query OR org.businessName LIKE :query OR org.email LIKE :query",
-          { query: `%${query}%` }
+          "org.name ILIKE :query OR org.businessName ILIKE :query OR org.email ILIKE :query",
+          { query: `%${searchTerm}%` }
         )
         .skip(skip)
         .take(limit)
         .getManyAndCount();
 
       res.json({
-        data: organizations,
+        data: organizations.map(sanitizeOrganization),
         meta: {
           total,
           page,

@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run build && node --test dist/tests/*.test.js",
     "dev": "nodemon --require dotenv/config dotenv_config_path=.env.local",
     "build": "tsc",
     "start": "node dist/index.js",
+    "backup": "npm run build && node dist/scripts/backup-db.js",
     "sync-db": "ts-node src/scripts/sync-database.ts",
     "migration:generate": "typeorm migration:generate -d src/config/data-source.ts",
     "migration:create": "typeorm migration:create",

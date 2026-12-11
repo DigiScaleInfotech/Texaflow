@@ -4,6 +4,79 @@ import { Organization } from "../entities/organization.entity";
 import { OrganizationStatus } from "../interface/organization";
 import { User } from "../entities/user.entity";
 import { SubscriptionController } from "./subscription.controller";
+import { Customer } from "../entities/customer.entity";
+import { Order } from "../entities/order.entity";
+import { Challan } from "../entities/challan.entity";
+import { Bill } from "../entities/bill.entity";
+import { Expense } from "../entities/expense.entity";
+import { Product } from "../entities/product.entity";
+import { Category } from "../entities/category.entity";
+import { Employee } from "../entities/employee.entity";
+import { SubscriptionPlan } from "../entities/subscription-plan.entity";
+
+/**
+ * Generates a sanitized snapshot of core business tables (never includes password hashes or tokens).
+ */
+export async function buildBackupSnapshot() {
+  const [
+    subscriptionPlans,
+    organizations,
+    users,
+    customers,
+    orders,
+    challans,
+    bills,
+    expenses,
+    products,
+    categories,
+    employees,
+  ] = await Promise.all([
+    getRepository(SubscriptionPlan).find(),
+    getRepository(Organization).find(),
+    getRepository(User).find(),
+    getRepository(Customer).find(),
+    getRepository(Order).find({ relations: ["items"] }),
+    getRepository(Challan).find({ relations: ["items"] }),
+    getRepository(Bill).find({ relations: ["items"] }),
+    getRepository(Expense).find(),
+    getRepository(Product).find(),
+    getRepository(Category).find(),
+    getRepository(Employee).find(),
+  ]);
+
+  const safeOrganizations = organizations.map(({ password, ...rest }: any) => rest);
+  const safeUsers = users.map(({ password, ...rest }: any) => rest);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    counts: {
+      subscriptionPlans: subscriptionPlans.length,
+      organizations: safeOrganizations.length,
+      users: safeUsers.length,
+      customers: customers.length,
+      orders: orders.length,
+      challans: challans.length,
+      bills: bills.length,
+      expenses: expenses.length,
+      products: products.length,
+      categories: categories.length,
+      employees: employees.length,
+    },
+    data: {
+      subscriptionPlans,
+      organizations: safeOrganizations,
+      users: safeUsers,
+      customers,
+      orders,
+      challans,
+      bills,
+      expenses,
+      products,
+      categories,
+      employees,
+    },
+  };
+}
 
 export class AdminController {
   /**
@@ -131,6 +204,25 @@ export class AdminController {
     } catch (error) {
       console.error("Error getting pending organizations:", error);
       res.status(500).json({ message: "Error getting pending organizations" });
+    }
+  }
+
+  /**
+   * Export a sanitized JSON snapshot of core database entities (Admin only)
+   */
+  static async exportBackup(req: Request, res: Response): Promise<void> {
+    try {
+      const snapshot = await buildBackupSnapshot();
+      const dateTag = new Date().toISOString().slice(0, 10);
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="texaflow-backup-${dateTag}.json"`
+      );
+      res.send(JSON.stringify(snapshot, null, 2));
+    } catch (error) {
+      console.error("Error exporting database backup:", error);
+      res.status(500).json({ message: "Error exporting database backup" });
     }
   }
 }

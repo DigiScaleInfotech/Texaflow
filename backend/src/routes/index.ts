@@ -31,6 +31,8 @@ import ledgerRoutes from "./ledger.route";
 import expenseRoutes from "./expense.route";
 import { MailService } from "../services/mail.service";
 import { createRateLimiter } from "../middleware/rate-limit.middleware";
+import { reportServerError } from "../utils/error-reporter";
+import { AdminController } from "../controllers/admin.controller";
 
 const contactRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -53,10 +55,17 @@ export const setupRoutes = (app: Express) => {
     res.send("API is running...");
   });
   
+  app.get("/api/health/ping", (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ ok: true, timestamp: new Date().toISOString() });
+  });
+
   app.get("/api/health", (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     res.json({
       status: "OK",
       timestamp: new Date(),
+      uptimeSeconds: Math.round(process.uptime()),
       version: "2026-12-10-schema-v2",
       schema: getSchemaSyncReport(),
     });
@@ -249,73 +258,41 @@ export const setupRoutes = (app: Express) => {
     }
   );
 
-  // Add indexed search routes
-  indexedRoute(
+  // Admin-only search routes (prevent cross-tenant enumeration)
+  adminRoute(
     app,
     "/api/search/organizations",
+    "get",
     async (req: Request, res: Response) => {
       try {
-        const { query, page = 1, limit = 20 } = req.query;
-        const skip = (Number(page) - 1) * Number(limit);
+        const searchTerm = String(req.query.query || "").trim();
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+        const skip = (page - 1) * limit;
 
         const orgRepository = getRepository(Organization);
-        const [results, total] = await orgRepository
-          .createQueryBuilder("org")
-          .where(
+        const qb = orgRepository.createQueryBuilder("org");
+        if (searchTerm) {
+          qb.where(
             "org.name ILIKE :query OR org.businessName ILIKE :query OR org.email ILIKE :query",
-            { query: `%{query}%` }
-          )
+            { query: `%${searchTerm}%` }
+          );
+        }
+
+        const [results, total] = await qb
           .orderBy("org.name", "ASC")
           .skip(skip)
-          .take(Number(limit))
+          .take(limit)
           .getManyAndCount();
 
-        res.json({
-          results,
-          page: Number(page),
-          limit: Number(limit),
-          total,
-          pages: Math.ceil(total / Number(limit)),
-        });
-      } catch (error) {
-        console.error("Search error:", error);
-        res.status(500).json({ message: "Error performing search" });
-      }
-    }
-  );
-
-  indexedRoute(
-    app,
-    "/api/search/users",
-    async (req: Request, res: Response) => {
-      try {
-        const { query, page = 1, limit = 20 } = req.query;
-        const skip = (Number(page) - 1) * Number(limit);
-
-        const userRepository = getRepository(User);
-        const [results, total] = await userRepository
-          .createQueryBuilder("user")
-          .where(
-            "user.firstName ILIKE :query OR user.lastName ILIKE :query OR user.email ILIKE :query",
-            { query: `%{query}%` }
-          )
-          .orderBy("user.firstName", "ASC")
-          .skip(skip)
-          .take(Number(limit))
-          .getManyAndCount();
-
-        // Remove sensitive information
-        const sanitizedResults = results.map((user) => {
-          const { password, ...sanitized } = user;
-          return sanitized;
-        });
+        const sanitizedResults = results.map(({ password, ...rest }) => rest);
 
         res.json({
           results: sanitizedResults,
-          page: Number(page),
-          limit: Number(limit),
+          page,
+          limit,
           total,
-          pages: Math.ceil(total / Number(limit)),
+          pages: Math.ceil(total / limit),
         });
       } catch (error) {
         console.error("Search error:", error);
@@ -324,15 +301,53 @@ export const setupRoutes = (app: Express) => {
     }
   );
 
-  // High-performance indexed routes
-  indexedRoute(app, "/api/organizations", (req: Request, res: Response) => {
-    res.json({ message: "Indexed organizations endpoint" });
-  });
+  adminRoute(
+    app,
+    "/api/search/users",
+    "get",
+    async (req: Request, res: Response) => {
+      try {
+        const searchTerm = String(req.query.query || "").trim();
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+        const skip = (page - 1) * limit;
+
+        const userRepository = getRepository(User);
+        const qb = userRepository.createQueryBuilder("user");
+        if (searchTerm) {
+          qb.where(
+            "user.firstName ILIKE :query OR user.lastName ILIKE :query OR user.email ILIKE :query",
+            { query: `%${searchTerm}%` }
+          );
+        }
+
+        const [results, total] = await qb
+          .orderBy("user.firstName", "ASC")
+          .skip(skip)
+          .take(limit)
+          .getManyAndCount();
+
+        const sanitizedResults = results.map(({ password, ...sanitized }) => sanitized);
+
+        res.json({
+          results: sanitizedResults,
+          page,
+          limit,
+          total,
+          pages: Math.ceil(total / limit),
+        });
+      } catch (error) {
+        console.error("Search error:", error);
+        res.status(500).json({ message: "Error performing search" });
+      }
+    }
+  );
 
   // Admin-only routes
   adminRoute(app, "/api/admin/users", "get", (req: Request, res: Response) => {
     res.json({ message: "Admin-only users endpoint" });
   });
+  adminRoute(app, "/api/admin/backup-export", "get", AdminController.exportBackup);
 
   app.use((err: any, req: Request, res: Response, next: any) => {
     const allowedOrigins = process.env.CORS_ORIGIN
@@ -346,13 +361,28 @@ export const setupRoutes = (app: Express) => {
     }
     res.header("Access-Control-Allow-Credentials", "true");
 
-  if (res.headersSent) {
-    return next(err);
-  }
-  res.status(err.status || 500).json({
-    message: err.message || 'Internal Server Error',
+    const status = Number(err?.status) || 500;
+    if (status >= 500) {
+      void reportServerError("express_error_handler", err, {
+        method: req.method,
+        path: req.originalUrl,
+        status,
+      });
+    }
+
+    if (res.headersSent) {
+      return next(err);
+    }
+
+    const clientMessage =
+      process.env.NODE_ENV === "production" && status >= 500
+        ? "Internal Server Error"
+        : err?.message || "Internal Server Error";
+
+    res.status(status).json({
+      message: clientMessage,
+    });
   });
-});
 
   // Catch-all 404 handler
   app.use((req: Request, res: Response) => {

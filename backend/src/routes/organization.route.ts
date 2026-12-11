@@ -1,30 +1,16 @@
 import { Router } from "express";
 import { OrganizationController } from "../controllers/organization.controller";
 import { OrganizationSubscriptionController } from "../controllers/organization-subscription.controller";
-import { authenticate } from "../middleware/auth.middleware";
+import { authenticate, isAdmin } from "../middleware/auth.middleware";
 
 const router = Router();
 
 // Apply authenticate middleware to all organization routes
 router.use(authenticate);
 
-// Get all organizations with pagination
-router.get("/", OrganizationController.getAllOrganizations);
-
-// Get current organization
+// Current-tenant routes (registered before /:id so static segments resolve cleanly)
 router.get("/current", OrganizationController.getCurrentOrganization);
-
-// Get organization by ID
-router.get("/:id", OrganizationController.getOrganizationById);
-
-// Create a new organization
-router.post("/", OrganizationController.createOrganization);
-
-// Update organization
 router.put("/", OrganizationController.updateOrganization);
-
-// Delete organization
-router.delete("/:id", OrganizationController.deleteOrganization);
 
 // Subscription endpoints
 router.post("/subscribe", OrganizationSubscriptionController.subscribe);
@@ -33,14 +19,18 @@ router.get(
   OrganizationSubscriptionController.getCurrentSubscription
 );
 
-// New salary settings endpoints
+// Salary & organization settings endpoints
 router.get("/salary-settings", OrganizationController.getSalarySettings);
 router.put("/salary-settings", OrganizationController.updateSalarySettings);
+router.get("/settings", OrganizationController.getSalarySettings);
 
-// Get organization dashboard stats
-router.get("/stats/dashboard", OrganizationController.searchOrganizations); // Temporary replacement
+// Admin-only cross-organization management routes
+router.get("/", isAdmin, OrganizationController.getAllOrganizations);
+router.post("/", isAdmin, OrganizationController.createOrganization);
+router.get("/stats/dashboard", isAdmin, OrganizationController.searchOrganizations);
+router.delete("/:id", isAdmin, OrganizationController.deleteOrganization);
 
-// Get organization settings - need to implement this method
-router.get("/settings", OrganizationController.getSalarySettings); // Use existing salary settings method
+// Get organization by ID (self or admin enforced inside controller)
+router.get("/:id", OrganizationController.getOrganizationById);
 
 export default router;
