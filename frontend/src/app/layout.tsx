@@ -6,6 +6,7 @@ import { AuthProvider } from "../components/providers/AuthProvider";
 import { ToastProvider } from "../components/providers/ToastProvider";
 import SubscriptionDialog from "@/components/ui/subcription/SubscriptionDialog";
 import { WebSocketProvider } from "@/providers/WebSocketProvider";
+import { SITE_URL } from "@/lib/site-config";
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -20,16 +21,20 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://texaflowtextile.in";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "TexaFlow",
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "TexaFlow — Cloud ERP for Textile Inventory, Challans & GST Billing",
     template: "%s | TexaFlow",
   },
   description:
-    "All-in-one cloud ERP for textile traders, godowns, wholesalers, and mills. Manage real-time stock, custom-unit delivery challans, 1-click GST invoices, party khata ledgers, and staff payroll.",
+    "TexaFlow is a cloud ERP software for textile traders, godowns, wholesalers, and mills. Manage inventory, custom-unit delivery challans, 1-click GST invoices, party khata ledgers, and staff payroll.",
   keywords: [
     "TexaFlow",
     "Textile ERP",
@@ -40,10 +45,34 @@ export const metadata: Metadata = {
     "Surat Textile Software",
     "Inventory Management",
   ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
-    icon: "/Textile-Logo-2.png",
-    shortcut: "/Textile-Logo-2.png",
-    apple: "/Textile-Logo-2.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/web-app-manifest-192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  manifest: "/site.webmanifest",
+  appleWebApp: {
+    title: "TexaFlow",
+    capable: true,
+    statusBarStyle: "default",
   },
   openGraph: {
     type: "website",
@@ -71,6 +100,53 @@ export const metadata: Metadata = {
   },
 };
 
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
+    name: "TexaFlow",
+    alternateName: ["TexaFlow ERP", "TexaFlow Textile", "texaflowtextile.in"],
+    url: `${siteUrl}/`,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
+    name: "TexaFlow",
+    url: siteUrl,
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/web-app-manifest-512x512.png`,
+      width: 512,
+      height: 512,
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: "+91-99789-87181",
+      email: "texaflowtextile.in@gmail.com",
+      contactType: "customer support",
+      areaServed: "IN",
+      availableLanguage: ["en", "gu", "hi"],
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "TexaFlow Cloud ERP",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    url: siteUrl,
+    description:
+      "Cloud ERP for textile traders, godowns, wholesalers, and mills covering inventory, delivery challans, GST billing, party khata ledgers, and staff payroll.",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "INR",
+    },
+  },
+];
+
 export default function RootLayout({
   children,
 }: {
@@ -78,7 +154,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${plusJakarta.variable}`}>
-      <head />
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+      </head>
       <body className={`${inter.className} font-sans`}>
         <ReduxProvider>
           <WebSocketProvider>
